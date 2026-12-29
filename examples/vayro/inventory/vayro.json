@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "name": "Inventory",
+  "upstream": {
+    "baseUrl": "https://inventory.example.com",
+    "auth": {
+      "mode": "static",
+      "header": "Authorization",
+      "scheme": "Bearer",
+      "secretRef": "INVENTORY_TEST_TOKEN"
+    }
+  },
+  "tools": [
+    {
+      "id": "products.list",
+      "name": "list_products",
+      "title": "List products",
+      "description": "List products in the connected customer's catalogue with units available. Filter by name or by stock.",
+      "method": "GET",
+      "path": "/products",
+      "parameters": [
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": "Text to find in the product name."
+        },
+        {
+          "name": "in_stock",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "default": false
+          },
+          "description": "Return only products with units available."
+        }
+      ],
+      "effect": "read",
+      "enabled": true
+    },
+    {
+      "id": "products.get",
+      "name": "get_product",
+      "title": "Get product availability",
+      "description": "Get the units available for one product by SKU. Use list_products first if you do not have a SKU.",
+      "method": "GET",
+      "path": "/products/{sku}",
+      "parameters": [
+        {
+          "name": "sku",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Product SKU, for example LAMP-01."
+        }
+      ],
+      "effect": "read",
+      "enabled": true
+    },
+    {
+      "id": "reservations.create",
+      "name": "create_reservation",
+      "title": "Reserve stock",
+      "description": "Reserve units of one product for the connected customer account. Reduces the available stock.",
+      "method": "POST",
+      "path": "/reservations",
+      "parameters": [
+        {
+          "name": "sku",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Product SKU, for example LAMP-01."
+        },
+        {
+          "name": "quantity",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "description": "Units to reserve."
+        }
+      ],
+      "effect": "write",
+      "enabled": false
+    }
+  ]
+}

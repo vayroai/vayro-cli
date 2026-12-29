@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "Bookings",
+  "upstream": {
+    "baseUrl": "https://bookings.example.com",
+    "auth": {
+      "mode": "static",
+      "header": "Authorization",
+      "scheme": "Bearer",
+      "secretRef": "BOOKINGS_TEST_TOKEN"
+    }
+  },
+  "tools": [
+    {
+      "id": "bookings.upcoming",
+      "name": "list_upcoming_bookings",
+      "title": "List upcoming bookings",
+      "description": "List the confirmed future bookings for the connected customer account, soonest first. Returns booking IDs, services and start times in UTC. Past and cancelled bookings are not included.",
+      "method": "GET",
+      "path": "/api/bookings",
+      "parameters": [],
+      "effect": "read",
+      "enabled": true
+    },
+    {
+      "id": "bookings.get",
+      "name": "get_booking",
+      "title": "Get a booking",
+      "description": "Get one booking by ID, including its status and start time in UTC. Use list_upcoming_bookings first if you do not have an ID.",
+      "method": "GET",
+      "path": "/api/bookings/{id}",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Booking ID, for example bk_101."
+        }
+      ],
+      "effect": "read",
+      "enabled": true
+    },
+    {
+      "id": "bookings.cancel",
+      "name": "cancel_booking",
+      "title": "Cancel a booking",
+      "description": "Cancel one booking for the connected customer account. This cannot be undone through this tool.",
+      "method": "POST",
+      "path": "/api/bookings/{id}/cancel",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Booking ID, for example bk_101."
+        }
+      ],
+      "effect": "destructive",
+      "enabled": false
+    }
+  ]
+}

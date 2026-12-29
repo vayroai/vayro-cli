@@ -1,0 +1,22 @@
+{
+  "name": "vayro-diff-action",
+  "version": "0.1.0",
+  "description": "GitHub Action that shows vayro.json changes on pull requests.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "esbuild": "0.27.0",
+    "typescript": "^5.9.3",
+    "vitest": "~3.2.4",
+    "yaml": "2.8.2"
+  }
+}

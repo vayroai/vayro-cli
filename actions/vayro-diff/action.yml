@@ -1,0 +1,14 @@
+name: Vayro config diff
+description: Show what a pull request changes in vayro.json. Offline, with no secrets or token.
+inputs:
+  config:
+    description: Path of the config from the repository root. JSON, or YAML with a .yaml or .yml name.
+    default: vayro.json
+outputs:
+  changed:
+    description: "true when the effective config changes, including when it is added or deleted."
+  requires-approval:
+    description: "true when the change adds or widens access compared with the base branch."
+runs:
+  using: node24
+  main: dist/index.mjs

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Bookings",
+  "upstream": { "baseUrl": "https://api.example.com", "auth": { "mode": "none" } },
+  "tools": [
+    {
+      "id": "bookings.upcoming",
+      "name": "list_upcoming_bookings",
+      "title": "List upcoming bookings",
+      "description": "Read upcoming bookings in the example dataset.",
+      "method": "GET",
+      "path": "/bookings",
+      "parameters": [],
+      "effect": "read",
+      "enabled": true
+    }
+  ]
+}

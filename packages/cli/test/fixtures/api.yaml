@@ -1,0 +1,15 @@
+openapi: 3.0.3
+info: { title: Bookings, version: "1" }
+servers: [{ url: https://api.example.com }]
+paths:
+  /bookings:
+    get:
+      operationId: listBookings
+      summary: List bookings
+      description: List bookings for the account.
+      responses: { "200": { description: ok } }
+    post:
+      operationId: createBooking
+      summary: Create booking
+      description: Create a booking.
+      responses: { "200": { description: ok } }

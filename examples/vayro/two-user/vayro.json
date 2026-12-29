@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "name": "Two-user bookings",
+  "upstream": {
+    "baseUrl": "https://mcp-staging.example.com/sample-api/v2",
+    "auth": {
+      "mode": "passthrough",
+      "issuer": "https://login.example.com"
+    }
+  },
+  "tools": [
+    {
+      "id": "account.get",
+      "name": "get_account",
+      "title": "Get my account",
+      "description": "Get the ID and name of the signed-in customer account.",
+      "method": "GET",
+      "path": "/account",
+      "parameters": [],
+      "effect": "read",
+      "enabled": true
+    },
+    {
+      "id": "bookings.list",
+      "name": "list_bookings",
+      "title": "List my bookings",
+      "description": "List the signed-in customer's own bookings, with IDs, services and start times in UTC.",
+      "method": "GET",
+      "path": "/bookings",
+      "parameters": [],
+      "effect": "read",
+      "enabled": true
+    },
+    {
+      "id": "bookings.get",
+      "name": "get_booking",
+      "title": "Get a booking",
+      "description": "Get one of the signed-in customer's bookings by ID. Use list_bookings first if you do not have an ID.",
+      "method": "GET",
+      "path": "/bookings/{id}",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Booking ID, for example bk_101."
+        }
+      ],
+      "effect": "read",
+      "enabled": true
+    }
+  ]
+}

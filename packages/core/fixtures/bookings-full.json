@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "name": "Bookings",
+  "upstream": {
+    "baseUrl": "https://api.example.com/v1/",
+    "auth": {
+      "mode": "static",
+      "header": "Authorization",
+      "scheme": "Bearer",
+      "secretRef": "bookings_api"
+    }
+  },
+  "tools": [
+    {
+      "id": "bookings.upcoming",
+      "name": "list_upcoming_bookings",
+      "title": "List upcoming bookings",
+      "description": "Read upcoming bookings.",
+      "method": "GET",
+      "path": "/bookings",
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "description": "Schema note."
+          },
+          "description": "Only bookings in this state."
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      ],
+      "effect": "read",
+      "enabled": true
+    },
+    {
+      "id": "bookings.create",
+      "name": "create_booking",
+      "title": "Create a booking",
+      "description": "Create one booking.\nAsk before calling.",
+      "method": "POST",
+      "path": "/bookings",
+      "parameters": [
+        {
+          "name": "customer",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Who is booking."
+        },
+        {
+          "name": "note",
+          "in": "body",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      ],
+      "effect": "write",
+      "enabled": false
+    },
+    {
+      "id": "bookings.update",
+      "name": "update_booking",
+      "title": "Update a booking",
+      "description": "Change a booking.",
+      "method": "PATCH",
+      "path": "/bookings/{booking_id}",
+      "parameters": [
+        {
+          "name": "booking_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Booking reference."
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "effect": "write",
+      "enabled": true
+    },
+    {
+      "id": "bookings.cancel",
+      "name": "cancel_booking",
+      "title": "Cancel a booking",
+      "description": "Cancel a booking for good.",
+      "method": "DELETE",
+      "path": "/bookings/{booking_id}",
+      "parameters": [
+        {
+          "name": "booking_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "effect": "destructive",
+      "enabled": true
+    }
+  ]
+}

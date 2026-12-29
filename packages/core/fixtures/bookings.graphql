@@ -1,0 +1,24 @@
+"""Synthetic bookings API."""
+enum Status { CONFIRMED CANCELLED }
+
+type Booking {
+  id: ID!
+  service: String!
+  startsAt: String!
+  status: Status!
+}
+
+type Customer {
+  id: ID!
+  name: String!
+  bookings(first: Int! = 20, status: Status): [Booking!]!
+}
+
+type Query {
+  me: Customer!
+  booking(id: ID!): Booking
+}
+
+type Mutation {
+  cancelBooking(id: ID!): Booking
+}

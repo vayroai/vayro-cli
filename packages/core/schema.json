@@ -1,0 +1,239 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vayro config",
+  "description": "Structure of vayro.json, version 1. The Vayro validator also checks rules that JSON Schema cannot express: unique ids, names and routes, matching path placeholders, public destinations and embedded credentials.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "name", "upstream", "tools"],
+  "properties": {
+    "version": { "const": 1 },
+    "name": { "allOf": [{ "$ref": "#/definitions/line" }, { "maxLength": 100 }] },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseUrl", "auth"],
+      "properties": {
+        "baseUrl": { "$ref": "#/definitions/httpsUrl" },
+        "auth": { "$ref": "#/definitions/auth" }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": { "$ref": "#/definitions/tool" }
+    }
+  },
+  "definitions": {
+    "line": {
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]*$",
+      "allOf": [{ "pattern": "\\S" }]
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]*$",
+      "allOf": [{ "pattern": "\\S" }]
+    },
+    "httpsUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^[hH][tT][tT][pP][sS]://[^/\\s\\\\?#{}@]+(/[^\\s\\\\?#{}]*)?$"
+    },
+    "auth": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": { "mode": { "const": "none" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "header", "secretRef"],
+          "properties": {
+            "mode": { "const": "static" },
+            "header": { "type": "string", "pattern": "^[A-Za-z0-9!#$%&'*+\\-.^_`|~]{1,128}$" },
+            "scheme": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,31}$" },
+            "secretRef": {
+              "description": "Name of the secret. The owner enters its value in the browser.",
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+            }
+          }
+        },
+        {
+          "description": "Each person connects their own API key in the browser.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "header"],
+          "properties": {
+            "mode": { "const": "userKey" },
+            "header": { "type": "string", "pattern": "^[A-Za-z0-9!#$%&'*+\\-.^_`|~]{1,128}$" },
+            "scheme": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,31}$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "issuer"],
+          "properties": {
+            "mode": { "const": "passthrough" },
+            "issuer": { "$ref": "#/definitions/httpsUrl" }
+          }
+        }
+      ]
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "title", "description", "method", "path"],
+      "properties": {
+        "id": {
+          "description": "Stable identity. Keep it when renaming the tool.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "name": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+        "title": { "allOf": [{ "$ref": "#/definitions/line" }, { "maxLength": 200 }] },
+        "description": { "$ref": "#/definitions/text" },
+        "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+        "path": { "type": "string", "maxLength": 2048, "pattern": "^/([^/\\s\\\\?#]+(/[^/\\s\\\\?#]+)*/?)?$" },
+        "parameters": {
+          "type": "array",
+          "maxItems": 100,
+          "default": [],
+          "items": { "$ref": "#/definitions/parameter" }
+        },
+        "effect": {
+          "description": "Defaults to read for GET, destructive for DELETE and write otherwise.",
+          "enum": ["read", "write", "destructive"]
+        },
+        "enabled": {
+          "description": "Defaults to true for a GET read and false otherwise.",
+          "type": "boolean"
+        },
+        "graphql": { "$ref": "#/definitions/graphql" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["graphql"] },
+          "then": {
+            "properties": {
+              "id": { "pattern": "^graphql\\.[_A-Za-z][_0-9A-Za-z]{0,63}$" },
+              "method": { "const": "POST" },
+              "parameters": { "maxItems": 0 },
+              "effect": { "const": "read" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "method": { "const": "DELETE" } }, "required": ["method"] },
+          "then": { "properties": { "effect": { "const": "destructive" } } }
+        },
+        {
+          "if": { "properties": { "method": { "enum": ["PUT", "PATCH"] } }, "required": ["method"] },
+          "then": { "properties": { "effect": { "enum": ["write", "destructive"] } } }
+        },
+        {
+          "if": { "properties": { "method": { "enum": ["GET", "DELETE"] } }, "required": ["method"] },
+          "then": { "properties": { "parameters": { "items": { "properties": { "in": { "enum": ["path", "query"] } } } } } }
+        }
+      ]
+    },
+    "graphql": {
+      "description": "One reviewed query, written by vayro import-graphql. Do not edit it by hand: the validator checks the digest, that the query only reads, and that variables have limits.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operationName", "query", "variables", "digest"],
+      "properties": {
+        "operationName": { "type": "string", "pattern": "^[_A-Za-z][_0-9A-Za-z]{0,63}$" },
+        "query": { "type": "string", "maxLength": 100000, "pattern": "^\\s*query\\s" },
+        "variables": { "allOf": [{ "type": "object" }, { "$ref": "#/definitions/jsonSchema" }] },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "in", "schema"],
+      "properties": {
+        "name": { "allOf": [{ "$ref": "#/definitions/line" }, { "maxLength": 128 }] },
+        "in": { "enum": ["path", "query", "body"] },
+        "required": { "description": "Defaults to true for path and false otherwise.", "type": "boolean" },
+        "schema": { "allOf": [{ "type": "object" }, { "$ref": "#/definitions/jsonSchema" }] },
+        "description": { "$ref": "#/definitions/text" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "in": { "const": "path" } }, "required": ["in"] },
+          "then": { "properties": { "required": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "in": { "enum": ["path", "query"] } }, "required": ["in"] },
+          "then": { "properties": { "name": { "not": { "const": "body" } } } }
+        }
+      ]
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "simpleType": { "enum": ["string", "number", "integer", "boolean", "object", "array", "null"] },
+    "schemaList": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/jsonSchema" } },
+    "schemaMap": { "type": "object", "additionalProperties": { "$ref": "#/definitions/jsonSchema" } },
+    "jsonSchema": {
+      "description": "Self-contained JSON Schema. References are not supported.",
+      "type": ["object", "boolean"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "oneOf": [
+            { "$ref": "#/definitions/simpleType" },
+            { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/simpleType" } }
+          ]
+        },
+        "enum": { "type": "array", "minItems": 1 },
+        "const": {},
+        "default": {},
+        "examples": { "type": "array" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "format": { "type": "string" },
+        "contentEncoding": { "type": "string" },
+        "contentMediaType": { "type": "string" },
+        "deprecated": { "type": "boolean" },
+        "readOnly": { "type": "boolean" },
+        "writeOnly": { "type": "boolean" },
+        "uniqueItems": { "type": "boolean" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "exclusiveMinimum": { "type": "number" },
+        "exclusiveMaximum": { "type": "number" },
+        "multipleOf": { "type": "number", "exclusiveMinimum": 0 },
+        "minLength": { "$ref": "#/definitions/count" },
+        "maxLength": { "$ref": "#/definitions/count" },
+        "minItems": { "$ref": "#/definitions/count" },
+        "maxItems": { "$ref": "#/definitions/count" },
+        "minProperties": { "$ref": "#/definitions/count" },
+        "maxProperties": { "$ref": "#/definitions/count" },
+        "pattern": { "type": "string", "format": "regex" },
+        "required": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "properties": { "$ref": "#/definitions/schemaMap" },
+        "patternProperties": { "$ref": "#/definitions/schemaMap" },
+        "dependentSchemas": { "$ref": "#/definitions/schemaMap" },
+        "allOf": { "$ref": "#/definitions/schemaList" },
+        "anyOf": { "$ref": "#/definitions/schemaList" },
+        "oneOf": { "$ref": "#/definitions/schemaList" },
+        "prefixItems": { "$ref": "#/definitions/schemaList" },
+        "items": { "$ref": "#/definitions/jsonSchema" },
+        "additionalProperties": { "$ref": "#/definitions/jsonSchema" },
+        "not": { "$ref": "#/definitions/jsonSchema" },
+        "if": { "$ref": "#/definitions/jsonSchema" },
+        "then": { "$ref": "#/definitions/jsonSchema" },
+        "else": { "$ref": "#/definitions/jsonSchema" },
+        "contains": { "$ref": "#/definitions/jsonSchema" },
+        "propertyNames": { "$ref": "#/definitions/jsonSchema" }
+      }
+    }
+  }
+}

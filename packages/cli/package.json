@@ -1,0 +1,53 @@
+{
+  "name": "vayro-cli",
+  "version": "0.1.0",
+  "description": "Preview, approve and deploy Vayro MCP servers from the terminal.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "openapi",
+    "cli",
+    "ai-agents",
+    "claude",
+    "cursor"
+  ],
+  "license": "MIT",
+  "author": "Vayro AI Ltd",
+  "homepage": "https://vayro.ai/docs/cli",
+  "bugs": {
+    "url": "https://github.com/vayroai/vayro-cli/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vayroai/vayro-cli.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "bin": {
+    "vayro": "dist/vayro.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "node build.mjs --release"
+  },
+  "dependencies": {
+    "vayro-management-mcp": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "esbuild": "0.27.0",
+    "typescript": "^5.9.3",
+    "vitest": "~3.2.4",
+    "yaml": "2.8.2"
+  }
+}

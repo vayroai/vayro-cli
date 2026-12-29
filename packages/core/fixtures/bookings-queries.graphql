@@ -1,0 +1,11 @@
+query MyBookings($count: Int! = 20, $status: Status) {
+  me {
+    id
+    name
+    bookings(first: $count, status: $status) { id service startsAt status }
+  }
+}
+
+query FindBooking($id: ID!) {
+  booking(id: $id) { id service startsAt status }
+}

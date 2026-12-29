@@ -1,0 +1,3647 @@
+[
+ {
+  "name": "baseline",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "defaults for omitted fields",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings"
+    }
+   ]
+  }
+ },
+ {
+  "name": "write is off by default",
+  "valid": true,
+  "warningPath": "tools[0].enabled",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "POST",
+     "path": "/bookings",
+     "parameters": []
+    }
+   ]
+  }
+ },
+ {
+  "name": "post read warns",
+  "valid": true,
+  "warningPath": "tools[0].effect",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "POST",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "static auth",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "static",
+     "header": "X-Api-Key",
+     "secretRef": "bookings_api"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "passthrough auth",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "passthrough",
+     "issuer": "https://id.example.com/tenant"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "write with query only warns",
+  "valid": true,
+  "warningPath": "tools[0].parameters",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "POST",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "dry_run",
+       "in": "query",
+       "schema": {
+        "type": "boolean"
+       }
+      }
+     ],
+     "effect": "write",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "unusual argument name warns",
+  "valid": true,
+  "warningPath": "tools[0].parameters[0].name",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "filter[state]",
+       "in": "query",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "same name in path and body",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "PUT",
+     "path": "/b/{id}",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "path",
+       "schema": {
+        "type": "string"
+       }
+      },
+      {
+       "name": "id",
+       "in": "body",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "write",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "wrong version",
+  "valid": false,
+  "errorPath": "version",
+  "input": {
+   "version": 2,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "unknown top-level mode",
+  "valid": false,
+  "errorPath": "mode",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ],
+   "mode": "direct"
+  }
+ },
+ {
+  "name": "unknown tool field",
+  "valid": false,
+  "errorPath": "tools[0].confirm",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "confirm": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "missing auth",
+  "valid": false,
+  "errorPath": "upstream.auth",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com"
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "no tools",
+  "valid": false,
+  "errorPath": "tools",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": []
+  }
+ },
+ {
+  "name": "string enabled",
+  "valid": false,
+  "errorPath": "tools[0].enabled",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": "true"
+    }
+   ]
+  }
+ },
+ {
+  "name": "blank description",
+  "valid": false,
+  "errorPath": "tools[0].description",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "  ",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "bidi override in title",
+  "valid": false,
+  "errorPath": "tools[0].title",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List \u202egnihton",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: http",
+  "valid": false,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "http://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: credentials",
+  "valid": false,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://user:pw@api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: empty query",
+  "valid": false,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com?",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: fragment",
+  "valid": false,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com#x",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: backslash",
+  "valid": false,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com\\@evil.example",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: server variable",
+  "valid": false,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://{tenant}.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: extra slash",
+  "valid": false,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https:///evil.example",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: localhost",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://localhost",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: trailing dot localhost",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://localhost./v1",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: private address",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://10.0.0.8",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: decimal loopback",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://2130706433",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: hex loopback",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://0x7f.1",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: ipv6",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://[::1]",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: mapped ipv6",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://[::ffff:10.0.0.1]",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: metadata host",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://metadata.google.internal",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: single label",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://billing",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "base url: dot segment",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.baseUrl",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com/v1/../admin",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "issuer on private host",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.auth.issuer",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "passthrough",
+     "issuer": "https://127.0.0.1"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "passthrough without issuer",
+  "valid": false,
+  "errorPath": "upstream.auth.issuer",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "passthrough"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "hybrid auth",
+  "valid": false,
+  "errorPath": "upstream.auth.mode",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "hybrid"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "inline secret field",
+  "valid": false,
+  "errorPath": "upstream.auth.value",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "static",
+     "header": "X-Api-Key",
+     "secretRef": "bookings_api",
+     "value": "x"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "credential in scheme",
+  "valid": false,
+  "errorPath": "upstream.auth.scheme",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "static",
+     "header": "X-Api-Key",
+     "secretRef": "bookings_api",
+     "scheme": "Bearer abc"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "reserved header",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.auth.header",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "static",
+     "header": "Host",
+     "secretRef": "bookings_api"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "header injection",
+  "valid": false,
+  "errorPath": "upstream.auth.header",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "static",
+     "header": "X-Key\r\nHost",
+     "secretRef": "bookings_api"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "secretRef holds a credential",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.auth.secretRef",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "static",
+     "header": "X-Api-Key",
+     "secretRef": "sk_live_xxxxxxxxxxxxxxxx"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "credential in description",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].description",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Send ghp_xxxxxxxxxxxxxxxxxxxxxxxx",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "credential default",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].parameters[0].schema.default",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "api_key",
+       "in": "query",
+       "schema": {
+        "type": "string",
+        "default": "abc"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "name with space",
+  "valid": false,
+  "errorPath": "tools[0].name",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "name over 64",
+  "valid": false,
+  "errorPath": "tools[0].name",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "name the worker would drop",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].name",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "constructor",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "bad id",
+  "valid": false,
+  "errorPath": "tools[0].id",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "unsupported method",
+  "valid": false,
+  "errorPath": "tools[0].method",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "HEAD",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path: relative",
+  "valid": false,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path: query",
+  "valid": false,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/b?x=1",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path: double slash",
+  "valid": false,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "//evil.example",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path: dot segment",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/a/../b",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path: encoded dot segment",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/a/%2E%2e/b",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path: encoded slash",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/a%2fb",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path: unbalanced",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/a/{id",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "undeclared placeholder",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/b/{id}",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "unused path parameter",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].parameters",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "path",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "repeated placeholder",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/b/{id}/c/{id}",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "path",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "optional path parameter",
+  "valid": false,
+  "errorPath": "tools[0].parameters[0].required",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/b/{id}",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "path",
+       "schema": {
+        "type": "string"
+       },
+       "required": false
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "header parameter",
+  "valid": false,
+  "errorPath": "tools[0].parameters[0].in",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "X-Trace",
+       "in": "header",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "body on GET",
+  "valid": false,
+  "errorPath": "tools[0].parameters[0].in",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "q",
+       "in": "body",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "query and body together",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].parameters",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "POST",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "a",
+       "in": "query",
+       "schema": {
+        "type": "string"
+       }
+      },
+      {
+       "name": "b",
+       "in": "body",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "write",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "query named body",
+  "valid": false,
+  "errorPath": "tools[0].parameters[0].name",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "body",
+       "in": "query",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "path and query share a name",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].parameters[1].name",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/b/{id}",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "path",
+       "schema": {
+        "type": "string"
+       }
+      },
+      {
+       "name": "id",
+       "in": "query",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "array in query",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].parameters[0].schema",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "ids",
+       "in": "query",
+       "schema": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "untyped query",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].parameters[0].schema",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "ids",
+       "in": "query",
+       "schema": {
+        "description": "any"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "schema reference",
+  "valid": false,
+  "errorPath": "tools[0].parameters[0].schema.$ref",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "query",
+       "schema": {
+        "$ref": "#/x"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "misspelled schema keyword",
+  "valid": false,
+  "errorPath": "tools[0].parameters[0].schema.maxLenght",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "query",
+       "schema": {
+        "type": "string",
+        "maxLenght": 3
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "bad schema type",
+  "valid": false,
+  "errorPath": "tools[0].parameters[0].schema.type",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [
+      {
+       "name": "id",
+       "in": "query",
+       "schema": {
+        "type": "text"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "DELETE as write",
+  "valid": false,
+  "errorPath": "tools[0].effect",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "DELETE",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "write",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "PATCH as read",
+  "valid": false,
+  "errorPath": "tools[0].effect",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "PATCH",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "duplicate id",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[1].id",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    },
+    {
+     "id": "bookings.upcoming",
+     "name": "other",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/other",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "duplicate name",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[1].name",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    },
+    {
+     "id": "other",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/other",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "duplicate route",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[1].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    },
+    {
+     "id": "other",
+     "name": "other",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key auth",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "X-Api-Key"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key auth with scheme",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "Authorization",
+     "scheme": "Bearer"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key without header",
+  "valid": false,
+  "errorPath": "upstream.auth.header",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key with secretRef",
+  "valid": false,
+  "errorPath": "upstream.auth.secretRef",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "X-Api-Key",
+     "secretRef": "bookings_api"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key with inline value",
+  "valid": false,
+  "errorPath": "upstream.auth.value",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "X-Api-Key",
+     "value": "x"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key credential in scheme",
+  "valid": false,
+  "errorPath": "upstream.auth.scheme",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "X-Api-Key",
+     "scheme": "Bearer abc"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key empty scheme",
+  "valid": false,
+  "errorPath": "upstream.auth.scheme",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "X-Api-Key",
+     "scheme": ""
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key reserved header",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "upstream.auth.header",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "Host"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key header injection",
+  "valid": false,
+  "errorPath": "upstream.auth.header",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userKey",
+     "header": "X-Key\r\nHost"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "user key wrong case",
+  "valid": false,
+  "errorPath": "upstream.auth.mode",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "userkey",
+     "header": "X-Api-Key"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.upcoming",
+     "name": "list_upcoming_bookings",
+     "title": "List upcoming bookings",
+     "description": "Read upcoming bookings in the example dataset.",
+     "method": "GET",
+     "path": "/bookings",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql query",
+  "valid": true,
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql off by default",
+  "valid": true,
+  "warningPath": "tools[0].enabled",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql mutation",
+  "valid": false,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.Cancel",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "Cancel",
+      "query": "mutation Cancel {\n  cancelBooking(id: \"1\") {\n    id\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {},
+       "additionalProperties": false
+      },
+      "digest": "75de6caf8169f06d4bf8c86f6a73627537b689ff8c06a015fceeac0a2e978e13"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql subscription",
+  "valid": false,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "subscription MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6f8550dfa2b0d7b6a4b277333685bbb01d29ac5051891153b55328ece1cda267"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql mutation after a query",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}\n\nmutation X {\n  a\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "1944b48b9fcd59dae706fe90388cdc36e61f0aea97fb34b4b346a433ea94cc25"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql two queries",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}\n\nquery Other {\n  me {\n    id\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "8745904939edaa2e1e24b8bbab21eead356950791d6652cd7848db39549dae52"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql anonymous query",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query ($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "25701997bd1d27d1efc9526c7f00553ee6900b702cfbb2e686014499fa0ac014"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql changed query with a stale digest",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql.digest",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql changed description with a stale digest",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql.digest",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Something else.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql changed address with a stale digest",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql.digest",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://other.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql variable without a limit",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "79a6096419de6001a1cda846a7e57f9254f58b17e704a3ffdd92c8711f2275b9"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql variable over the hard limit",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3000000000
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "2569c5f90a598c5c71c6b9373bd9c932e886417e54120fb8b37636a9b216b51e"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql introspection",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].graphql",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    __schema\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "95492c372b8dfc631bd5982cd9ae908e0cfef68b3fd1578a2840f8e72a82532a"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql write effect",
+  "valid": false,
+  "errorPath": "tools[0].effect",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "write",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql over GET",
+  "valid": false,
+  "errorPath": "tools[0].method",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "GET",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql with REST parameters",
+  "valid": false,
+  "errorPath": "tools[0].parameters",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [
+      {
+       "name": "query",
+       "in": "body",
+       "schema": {
+        "type": "string"
+       }
+      }
+     ],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql unknown field",
+  "valid": false,
+  "errorPath": "tools[0].graphql.headers",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca",
+      "headers": {}
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql foreign id",
+  "valid": false,
+  "errorPath": "tools[0].id",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "bookings.mine",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql path placeholder",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[0].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/{tenant}/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "023c3bb678df24fcdf3140c0e05b2caf0dc3514da249b5dda81952dffc560eda"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql and REST on one route",
+  "valid": false,
+  "schemaValid": true,
+  "errorPath": "tools[1].path",
+  "input": {
+   "version": 1,
+   "name": "Bookings",
+   "upstream": {
+    "baseUrl": "https://api.example.com",
+    "auth": {
+     "mode": "none"
+    }
+   },
+   "tools": [
+    {
+     "id": "graphql.MyBookings",
+     "name": "my_bookings",
+     "title": "List my bookings",
+     "description": "Read the signed-in customer's bookings, with service, start time and status.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "read",
+     "enabled": true,
+     "graphql": {
+      "operationName": "MyBookings",
+      "query": "query MyBookings($count: Int! = 20, $status: Status) {\n  me {\n    id\n    name\n    bookings(first: $count, status: $status) {\n      id\n      service\n      startsAt\n      status\n    }\n  }\n}",
+      "variables": {
+       "type": "object",
+       "properties": {
+        "count": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 50
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "CONFIRMED",
+          "CANCELLED"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      "digest": "6921b5affdf7c5ca2346a79a41a01611b27796e59f2e6cc03c51c115e8dd39ca"
+     }
+    },
+    {
+     "id": "raw",
+     "name": "raw",
+     "title": "Raw",
+     "description": "Raw.",
+     "method": "POST",
+     "path": "/graphql",
+     "parameters": [],
+     "effect": "write",
+     "enabled": false
+    }
+   ]
+  }
+ }
+]
