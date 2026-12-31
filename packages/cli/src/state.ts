@@ -14,6 +14,8 @@ export type Attempt = {
   projectId: string | null; expectedRevision: number | null;
   idempotencyKey: string; createdAt: number;
   device?: { deviceCode: string; userCode: string; url: string; expiresAt: string; interval: number };
+  /** The last link expired with its outcome unknown. The owner may have approved it. */
+  expired?: boolean;
   /** Set once approved, in case writing the project link fails. */
   deployment?: Deployment;
 };
@@ -54,18 +56,17 @@ export class Store {
   }
 
   /**
-   * The tools an import turned on by itself, so that `setup --tools` can tell them from a person's choice.
-   * Only a hint: without it that command asks once more, so a failure here never stops an import.
+   * The tools a person chose with `setup`, so that several tools that are on in a file nobody has gone
+   * through are not taken for a choice. Only a hint: without it the question is asked once more.
    */
-  rememberDefaults(file: string, tools: string[]): void {
+  rememberChoice(file: string, tools: string[]): void {
     try {
-      if (tools.length) this.write("defaults", key(file), { file, tools });
-      else this.remove("defaults", key(file));
+      this.write("choices", key(file), { file, tools });
     } catch { /* see above */ }
   }
-  defaults(file: string): string[] {
+  choice(file: string): string[] {
     try {
-      const value = this.read("defaults", key(file));
+      const value = this.read("choices", key(file));
       return isObject(value) && value.file === file && Array.isArray(value.tools) ? value.tools : [];
     } catch {
       return [];

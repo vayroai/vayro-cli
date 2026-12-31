@@ -48,12 +48,14 @@ export const HELP = `Usage: vayro <command> [options]
     --name <name>             Name for the config
     --create                  Review in this terminal, then create a new config
                               with every tool off. A person has to answer
-  init                      Check the config here, or write a sample if there is none
+  init                      Check the config here. To write one, name where it comes from
     --config <file>           Start from an existing Vayro config (JSON or YAML)
-    --openapi <file>          Import a local OpenAPI document (JSON or YAML)
+    --openapi <file>          Import a local OpenAPI document (JSON or YAML) with every
+                              tool off
     --base-url <url>          With --openapi, the API address to use
     --sample                  Write the sample config, a placeholder API
-    --force                   Replace an existing file
+    --force                   Replace an existing file. With --openapi, tools that were on
+                              stay on
   preview                   Show tools, access and missing values. Offline
   deploy                    Publish, asking the owner to approve in a browser when needed.
                               Without a terminal it prints the link and exits with 3
@@ -122,6 +124,9 @@ const COMMANDS: Record<string, Options> = {
   agent: { client: text, mcp: flag, yes: flag },
 };
 
+/** What an assistant or a script runs first. It works before anything is installed, so it names the package. */
+const START = "npx vayro-cli setup --json";
+
 const usage = (message: string) => new CliError("usage", `${message} See vayro --help.`, EXIT.invalid);
 
 function wholeNumber(value: string, name: string, minimum: number, maximum = Number.MAX_SAFE_INTEGER): number {
@@ -150,7 +155,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
 
   let outcome: Outcome;
   try {
-    if (!known) throw usage(name && !name.startsWith("-") ? `Unknown command: ${name}.` : "Choose a command.");
+    if (!known) throw usage(name && !name.startsWith("-") ? `Unknown command: ${name}.` : `Choose a command. To set up the API in this folder, run ${START}.`);
     let parsed;
     try {
       parsed = parseArgs({
@@ -167,7 +172,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     outcome = await dispatch(name, parsed.values, parsed.positionals, io, redactor, json, retry);
   } catch (error) {
     outcome = failure(error, io);
-    if (!outcome.next && !name) outcome.next = { action: "run_command", message: "See where this project is and what comes next.", resume: "vayro setup" };
+    if (!outcome.next && !known && (!name || name.startsWith("-"))) outcome.next = { action: "run_command", message: "Run this in the folder that holds the API's code. It changes nothing, and says where the project is and what to do next.", resume: START };
     outcome.next ??= errorNext(outcome.error!.code, error instanceof CliError ? error.status : undefined, { retry, origin: originOf(io) });
   }
 

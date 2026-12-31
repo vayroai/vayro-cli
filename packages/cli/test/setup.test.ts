@@ -61,7 +61,7 @@ describe("a first install", () => {
   });
 
   it("asks for the address instead of deploying a placeholder one", async () => {
-    await w.vayro(["init"]);
+    await w.vayro(["init", "--sample"]);
     expect((await w.vayro(["preview"])).json.next).toMatchObject({ action: "ask_person", ask: expect.stringContaining("public https:// address") });
   });
 
@@ -100,12 +100,12 @@ describe("where a config comes from", () => {
     expect(json.next).toMatchObject({ action: "ask_person", resume: "vayro init --openapi docs/openapi.json --base-url <https-address>" });
     expect(await w.vayro(["init", "--openapi", "docs/openapi.json"])).toMatchObject({ exit: 2, json: { next: { action: "ask_person", resume: json.next!.resume } } });
     const imported = await w.vayro(["init", "--openapi", "docs/openapi.json", "--base-url", "https://api.rooms.co"]);
-    expect(imported).toMatchObject({ exit: 0, json: { data: { upstream: "https://api.rooms.co" }, next: { action: "ask_person", resume: "vayro setup --tools <name>", message: expect.stringContaining("nobody has chosen them") } } });
+    expect(imported).toMatchObject({ exit: 0, json: { data: { upstream: "https://api.rooms.co" }, next: { action: "ask_person", resume: "vayro setup --tools <name>", ask: expect.stringMatching(/^Which read should an assistant have first: .*listPrices/) } } });
+    expect(enabled()).toEqual([]);
     expect(await w.vayro(["init", "--sample", "--force", "--base-url", "https://api.rooms.co"])).toMatchObject({ exit: 2, json: { error: { code: "usage" } } });
   });
 
-  it("asks which app when there are several, and says what to try when there are no routes", async () => {
-    expect((await w.vayro(["discover"])).json.next).toMatchObject({ action: "ask_person", ask: expect.stringContaining("OpenAPI file") });
+  it("asks which app when there are several", async () => {
     w.app();
     w.write("api/package.json", { dependencies: { express: "5.0.0" } });
     w.write("api/server.js", "const express = require('express');\nconst app = express();\napp.get('/health', (req, res) => res.json({}));\napp.listen(1);\n");
@@ -153,13 +153,189 @@ describe("setup without a person at the terminal", () => {
     expect((await w.vayro(["setup"])).json.warnings[0]).toContain("changed since approval was requested");
     w.fake.state.approved = true;
     await w.vayro(["deploy", "--resume"]);
-    expect(await at()).toEqual([0, "deployed", "connect_client", undefined]);
+    expect(await at()).toEqual([0, "deployed", "ask_person", undefined]);
     rmSync(w.path("vayro.json"));
-    expect(await at()).toEqual([0, "deployed", "connect_client", undefined]);
+    expect(await at()).toEqual([0, "deployed", "ask_person", undefined]);
   });
 
   it("points a script that types only vayro at setup", async () => {
-    expect(await w.vayro([])).toMatchObject({ exit: 2, json: { error: { code: "usage" }, next: { resume: "vayro setup" } } });
+    for (const argv of [[], ["--json"]]) expect(await w.vayro(argv)).toMatchObject({ exit: 2, json: { error: { code: "usage", message: expect.stringContaining("npx vayro-cli setup --json") }, next: { action: "run_command", resume: "npx vayro-cli setup --json" } } });
+  });
+});
+
+describe("no spec", () => {
+  it("has the assistant read the handler and write one tool, and mentions a file only as the last resort", async () => {
+    w.write("main.go", "package main\n");
+    for (const command of ["setup", "discover"]) {
+      const { exit, json } = await w.vayro([command]);
+      expect([exit, json.next!.action, json.next!.resume]).toEqual([0, "edit_config", "vayro preview"]);
+      expect(json.next!.message).toMatch(/read the whole handler of one GET route[\s\S]*No OpenAPI file is needed[\s\S]*never invent a route[\s\S]*Import or enter API details/);
+      expect(json.next!.ask).not.toMatch(/OpenAPI|Markdown/);
+      expect(json.next!.url).toBe(`${w.fake.origin}/projects/new`);
+      expect(json.data.template.tools).toHaveLength(1);
+      w.write("vayro.json", json.data.template);
+      // Nothing left as a placeholder can get through.
+      expect(await w.vayro(["preview"])).toMatchObject({ exit: 2, json: { error: { code: "invalid_config" } } });
+      expect(await w.vayro(["doctor"])).toMatchObject({ exit: 1, json: { state: "problems_found" } });
+      rmSync(w.path("vayro.json"));
+    }
+  });
+
+  it("accepts the template once it is filled in, and then asks the person about that one read", async () => {
+    const { template } = (await w.vayro(["setup"])).json.data;
+    const [tool] = template.tools;
+    const filled = {
+      ...template, name: "Rooms", upstream: { baseUrl: "https://api.rooms.co/v1", auth: { mode: "none" } },
+      tools: [{ ...tool, id: "rooms.get", name: "get_room", title: "Get a room", description: DESCRIPTION, path: "/rooms/{id}", parameters: [{ ...tool.parameters[0], name: "id", in: "path", description: "Room ID." }] }],
+    };
+    w.write("vayro.json", filled);
+    expect((await w.vayro(["preview"])).json.next).toMatchObject({ action: "ask_person", ask: expect.stringContaining("get_room (GET /rooms/{id})"), resume: "vayro setup --tools <name>" });
+    expect((await w.vayro(["setup", "--tools", "get_room"])).json.next).toMatchObject({ resume: "vayro deploy" });
+    // A guessed input, method or address is caught offline.
+    for (const [change, path] of [
+      [(c: any) => { c.tools[0].parameters = []; }, "tools[0].path"], [(c: any) => { c.tools[0].method = "get"; }, "tools[0].method"],
+      [(c: any) => { c.upstream.baseUrl = "http://localhost:3000"; }, "upstream.baseUrl"], [(c: any) => { c.tools[0].headers = {}; }, "tools[0].headers"],
+    ] as const) {
+      w.write("vayro.json", filled);
+      w.edit(change);
+      const { exit, json } = await w.vayro(["preview"]);
+      expect([exit, json.data.issues.map((issue: any) => issue.path)]).toEqual([2, expect.arrayContaining([path])]);
+    }
+  });
+
+  it("does not offer the template when there is something better", async () => {
+    w.app();
+    expect((await w.vayro(["setup"])).json.data.template).toBeUndefined();
+  });
+
+  it("does not scan the home folder", async () => {
+    w.write("../home/app/api/rooms/route.ts", "export async function GET() { return Response.json([]); }\n");
+    for (const command of [["setup"], ["discover"]]) {
+      expect(await w.vayro(command, { cwd: w.home })).toMatchObject({ exit: 2, json: { error: { code: "not_a_project" }, next: { action: "ask_person" } } });
+    }
+  });
+});
+
+describe("finding an OpenAPI file", () => {
+  it("finds one that is not named as one, and leaves other data files alone", async () => {
+    w.write("api.yaml", "# Rooms\nopenapi: 3.0.3\ninfo: { title: Rooms API, version: '1' }\npaths:\n  /rooms:\n    get: { responses: {} }\n");
+    w.write("docker-compose.yaml", "services: { api: { image: openapi } }\n");
+    w.write("secrets.yaml", "openapi: 3.0.0\npaths: {}\n");
+    const { json } = await w.vayro(["setup"]);
+    expect(json.data.openapi.map(({ file }: any) => file)).toEqual(["api.yaml"]);
+    expect(json.next!.resume).toBe("vayro init --openapi api.yaml --base-url <https-address>");
+  });
+
+  it("does not pick one of several by itself", async () => {
+    w.write("openapi.json", openapi([{ url: "https://api.payments.co" }]));
+    w.write("docs/v1.json", openapi([{ url: "https://api.rooms.co" }]));
+    const { next } = (await w.vayro(["setup"])).json;
+    expect(next).toMatchObject({ message: expect.stringMatching(/2 OpenAPI files here: openapi\.json.*docs\/v1\.json/), resume: "vayro init --openapi <file> --base-url <https-address>" });
+  });
+});
+
+describe("a folder that is already in use", () => {
+  const creating = [["discover", "--draft", "--name", "Rooms", "--base-url", "https://api.rooms.co", "--auth", "none"], ["init", "--sample"], ["init", "--openapi", "spec/openapi.json", "--base-url", "https://api.rooms.co"]];
+  const prepare = async () => {
+    w.app();
+    w.write("spec/openapi.json", openapi());
+  };
+
+  it("shows a live project to the person before anything changes", async () => {
+    await w.deployed();
+    const { json } = await w.vayro(["setup"]);
+    expect(json).toMatchObject({ state: "deployed", next: {
+      action: "ask_person", ask: expect.stringContaining("already has a live server at https://mcp.vayro.ai/mcp/proj_1"),
+      message: expect.stringMatching(/Stop and tell the person[\s\S]*Change nothing[\s\S]*without another approval/), url: `${w.fake.origin}/projects/proj_1/connect`,
+    } });
+  });
+
+  it("refuses a new config in a linked folder that lost its own, because it would replace the live tools", async () => {
+    await w.deployed();
+    await prepare();
+    rmSync(w.path("vayro.json"));
+    for (const args of creating) {
+      expect(await w.vayro(args)).toMatchObject({ exit: 2, json: { error: { code: "already_deployed" }, projectId: "proj_1", next: { action: "ask_person", message: expect.stringContaining("Your API page") } } });
+    }
+    expect(existsSync(w.path("vayro.json"))).toBe(false);
+    // A file to copy tools from is not the project's config.
+    expect((await w.vayro([...creating[0], "-f", "more.json"])).exit).toBe(0);
+  });
+
+  it("refuses to change the choice of tools, or to start again, while an approval is unfinished", async () => {
+    await prepare();
+    await w.draft();
+    await w.vayro(["setup", "--tools", "get_api_rooms"]);
+    await w.vayro(["deploy"]);
+    const before = w.read("vayro.json");
+    expect(await w.vayro(["setup", "--tools", "get_api_rooms_by_id"])).toMatchObject({ exit: 3, json: { error: { code: "approval_unfinished", message: expect.stringContaining("WDJB-MJHT") }, next: { action: "ask_person" } } });
+    expect(w.read("vayro.json")).toBe(before);
+    rmSync(w.path("vayro.json"));
+    for (const args of creating) expect(await w.vayro(args)).toMatchObject({ exit: 3, json: { error: { code: "approval_unfinished" } } });
+    expect(existsSync(w.path("vayro.json"))).toBe(false);
+    await w.vayro(["logout"]);
+    expect((await w.draft()).exit).toBe(0);
+  });
+});
+
+describe("the approval", () => {
+  const ask = async () => {
+    await w.vayro(["init", "--sample"]);
+    return w.vayro(["deploy"]);
+  };
+
+  it("tells a first request and one that is still waiting apart, and never says to poll", async () => {
+    const first = await ask();
+    expect(first).toMatchObject({ exit: 3, json: { state: "approval_pending", next: { message: expect.stringMatching(/^This is expected.*Do not poll/) } } });
+    expect(first.json.warnings.join()).toContain("api.example.com is a placeholder address");
+    const later = await w.vayro(["deploy", "--resume", "--timeout", "0"]);
+    expect(later).toMatchObject({ exit: 3, json: { state: "approval_pending", data: { userCode: "WDJB-MJHT" }, next: { message: expect.stringMatching(/^The owner has not approved or denied this yet/) } } });
+  });
+
+  it("collects the result first when the time on the link has passed", async () => {
+    await ask();
+    const now = () => Date.now() + 11 * 60_000;
+    for (const command of ["setup", "status"]) expect((await w.vayro([command], { now })).json).toMatchObject({ state: "approval_overdue", next: { resume: "vayro deploy --resume" } });
+    w.fake.state.approved = true;
+    expect(await w.vayro(["deploy", "--resume"], { now })).toMatchObject({ exit: 0, json: { state: "deployed" } });
+  });
+
+  it("asks whether an expired request was approved, and points at the live project before a second one is made", async () => {
+    await ask();
+    w.fake.replies["POST device/token"] = [w.fake.fail(400, "expired_token")];
+    const { exit, json } = await w.vayro(["deploy", "--resume"]);
+    expect([exit, json.state]).toEqual([4, "expired"]);
+    expect(json.next).toMatchObject({ ask: expect.stringMatching(/^Did you approve this/), message: expect.stringContaining("deploy --project <project-id> --expected-revision <revision>"), resume: "vayro deploy" });
+    expect((await w.vayro(["setup"])).json.warnings.join()).toContain("whether the server is already in the dashboard");
+    expect((await w.vayro(["deploy"])).json.warnings.join()).toContain("whether the server is already in the dashboard");
+    w.fake.state.approved = true;
+    expect((await w.vayro(["deploy", "--resume"])).exit).toBe(0);
+    expect((await w.vayro(["setup"])).json.warnings).toEqual([]);
+  });
+
+  it("sends someone who lost the folder to the dashboard, not to another deploy", async () => {
+    const { exit, json } = await w.vayro(["deploy", "--resume"]);
+    expect([exit, json.error!.code]).toEqual([2, "nothing_to_resume"]);
+    expect(json.next).toMatchObject({ action: "ask_person", url: `${w.fake.origin}/dashboard`, resume: "vayro setup", message: expect.stringMatching(/another folder, run this there[\s\S]*second server[\s\S]*--project <project-id>/) });
+  });
+});
+
+describe("several tools that are on", () => {
+  it("asks for one before a first release, unless the person named them all", async () => {
+    w.app();
+    await w.draft();
+    w.edit((config) => { for (const tool of config.tools) { tool.enabled = tool.effect === "read"; tool.description = DESCRIPTION; } });
+    expect((await w.vayro(["setup"])).json).toMatchObject({ state: "tools_not_chosen", next: { action: "ask_person", ask: expect.stringMatching(/^Which one read should an assistant have first/), resume: "vayro preview" } });
+    expect((await w.vayro(["preview"])).json.next!.resume).toBe("vayro preview");
+    await w.vayro(["setup", "--tools", "get_api_rooms,get_api_rooms_by_id"]);
+    expect((await w.vayro(["preview"])).json.next).toMatchObject({ ask: expect.stringMatching(/^Publish /), resume: "vayro deploy" });
+  });
+
+  it("says in the publish question that a tool can change data", async () => {
+    w.app();
+    await w.draft();
+    w.edit((config) => { for (const tool of config.tools) tool.description = DESCRIPTION; });
+    expect((await w.vayro(["setup", "--tools", "post_api_rooms"])).json.next!.ask).toContain("post_api_rooms can change data.");
   });
 });
 
@@ -195,22 +371,15 @@ describe("setup --tools", () => {
     expect(enabled()).toEqual(["post_api_rooms"]);
   });
 
-  it("does not ask about reads that an import turned on by itself, until someone changes them", async () => {
+  it("keeps the tools that were on when a new version of the document is imported", async () => {
     const init = () => w.vayro(["init", "--openapi", "openapi.json", "--force"]);
     w.write("openapi.json", openapi([{ url: "https://api.rooms.co" }]));
     await init();
-    expect(enabled()).toHaveLength(2);
     expect((await w.vayro(["setup", "--tools", "listRooms"])).exit).toBe(0);
+    const again = await init();
     expect(enabled()).toEqual(["listRooms"]);
+    expect(again.json.warnings.join()).toContain("stay on: listRooms");
     expect((await w.vayro(["setup", "--tools", "listPrices"])).json.error!.code).toBe("confirmation_required");
-    await init();
-    w.edit((config) => { for (const tool of config.tools) tool.enabled = true; });
-    expect((await w.vayro(["setup", "--tools", "listRooms"])).json.error!.message).toMatch(/createRoom.*listPrices|listPrices.*createRoom/);
-    // Someone's own config: what is on in it was chosen, even when it matches the import.
-    await init();
-    w.write("mine.json", w.read("vayro.json"));
-    await w.vayro(["init", "--config", "mine.json", "--force"]);
-    expect((await w.vayro(["setup", "--tools", "listRooms"])).json.error!.code).toBe("confirmation_required");
   });
 
   it("keeps the comments in a YAML file", async () => {
@@ -363,12 +532,13 @@ describe("deploy --project with every tool off", () => {
 
 describe("after a deploy", () => {
   it("says how a customer connects and how to verify it", async () => {
-    await w.vayro(["init"]);
+    await w.vayro(["init", "--sample"]);
     await w.vayro(["deploy"]);
     w.fake.state.approved = true;
     const { json } = await w.vayro(["deploy", "--resume"]);
     expect(json.data.connect).toMatchObject({
       endpoint: "https://mcp.vayro.ai/mcp/proj_1", clientsPage: `${w.fake.origin}/projects/proj_1/connect`, verify: expect.stringContaining("sign in as a real user"),
+      question: "Use the Bookings server to do this: List upcoming bookings. Show me what came back.",
     });
     expect(json.next).toMatchObject({ action: "run_command", resume: "vayro test" });
     const discovery = (await w.vayro(["test"])).json;

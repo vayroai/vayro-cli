@@ -5,7 +5,7 @@ import { planGraphql, reviewDigest } from "../../core/src/importers/assisted";
 import type { GraphqlDraft, GraphqlInput, ScalarMapping } from "../../core/src/importers/assisted";
 import type { Auth, Config, GraphqlTool, Issue } from "../../core/src/types";
 import { accept, describe, issueText, parseStructured } from "./config";
-import { command, type Context } from "./context";
+import { command, refuseNewConfig, type Context } from "./context";
 import { writeNew } from "./files";
 import { authText, label, parseSelection, read, readAuth, terminal, usage } from "./review";
 import { configNext } from "./next";
@@ -120,6 +120,7 @@ export async function graphql(context: Context, options: GraphqlOptions): Promis
   if (lstatSync(context.file, { throwIfNoEntry: false })) {
     throw new CliError("file_exists", `${context.file} already exists. Choose an unused --file path.`, EXIT.invalid);
   }
+  refuseNewConfig(context);
   if (!context.interactive) {
     throw new CliError("human_review_required", "A person has to review these queries. Ask them to run the command in their own terminal.",
       EXIT.approval, { state: "review_required", warnings, data, next });

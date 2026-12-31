@@ -87,7 +87,7 @@ it("runs the whole first deploy from a clean install", async () => {
 
   expect((await vayro("--help")).stdout).toContain("Usage: vayro");
   expect(json(await vayro("init", "--openapi", join(root, "test/fixtures/api.yaml"), "-f", "imported.json"))).toMatchObject({ ok: true });
-  expect(json(await vayro("init"))).toMatchObject({ state: "initialized" });
+  expect(json(await vayro("init", "--sample"))).toMatchObject({ state: "initialized" });
   expect(json(await vayro("preview"))).toMatchObject({ state: "previewed" });
   writeFileSync(join(cwd, "guide.md"), "Base URL: https://api.example.com\n\nGET /rooms\nLists rooms.\n");
   expect(json(await vayro("import-docs", "guide.md"))).toMatchObject({ state: "docs_previewed", data: { tools: [{ request: "GET /rooms" }] } });

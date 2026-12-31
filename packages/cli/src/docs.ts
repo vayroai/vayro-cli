@@ -3,7 +3,7 @@ import { applyReview, importDocs, importExtracted, reviewDigest } from "../../co
 import type { AssistedDraft, FieldProvenance, SourceDocument } from "../../core/src/importers/assisted";
 import type { Parameter } from "../../core/src/types";
 import { accept, describe, issueText, parseStructured } from "./config";
-import { command, type Context } from "./context";
+import { command, refuseNewConfig, type Context } from "./context";
 import { writeNew } from "./files";
 import { authText, label, parseSelection, read, readAuth, terminal, usage } from "./review";
 import { configNext } from "./next";
@@ -63,7 +63,7 @@ export async function docs(context: Context, options: DocsOptions): Promise<Outc
   ];
   const next: Next = {
     action: "human_review",
-    message: "A person reviews this import: they run the command below in their own terminal, or paste the docs in the dashboard. Do not answer the review for them.",
+    message: "A person reviews this import: they run the command below in their own terminal, or open next.url, choose \"Import or enter API details\", then Docs, and paste the text there. Do not answer the review for them.",
     url: `${context.api.origin}/projects/new`,
     resume: command(context, `import-docs ${args.map(shellQuote).join(" ")} --create`),
   };
@@ -72,10 +72,11 @@ export async function docs(context: Context, options: DocsOptions): Promise<Outc
   if (lstatSync(context.file, { throwIfNoEntry: false })) {
     throw new CliError("file_exists", `${context.file} already exists. Choose an unused --file path.`, EXIT.invalid);
   }
+  refuseNewConfig(context);
   if (!context.interactive) {
     throw new CliError(
       "human_review_required",
-      "A person has to review this import. Ask them to run the command in their own terminal, or to paste the docs in the dashboard's Docs tab.",
+      "A person has to review this import. Ask them to run the command in their own terminal, or to paste the docs on the New server page, under \"Import or enter API details\", then Docs.",
       EXIT.approval, { state: "review_required", warnings, data, next },
     );
   }

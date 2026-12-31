@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import sample from "../../core/fixtures/bookings.json";
 import type { Check } from "../../core/src/protocol";
-import { accept, describe, loadConfig, parseStructured, placeholder, type Loaded } from "./config";
-import { authorised, command, explainConflict, findAccess, isLinked, linkFields, requireAccess, requireLink, type Context } from "./context";
-import { pending, recordDeployment, resolveRevision } from "./deploy";
+import { accept, describe, issueText, loadConfig, parseStructured, placeholder, type Loaded } from "./config";
+import { authorised, command, explainConflict, findAccess, isLinked, isOverdue, isWaiting, linkFields, refuseNewConfig, requireAccess, requireLink, type Context } from "./context";
+import { overdue, pending, recordDeployment, resolveRevision } from "./deploy";
 import { readInput, readLink, writeAtomic } from "./files";
 import { configNext, connection, connectNext, IDENTITY_QUESTION, needsPerson, nothingOn, placeholderAddress, readNext, stageOf } from "./next";
 import { isObject, shellQuote } from "./safe";
@@ -21,7 +21,13 @@ export async function init(context: Context, options: { config?: string; openapi
     const loaded = await loadConfig(core, context.file);
     return { ok: true, state: "valid", warnings: loaded.warnings, data: { file: context.file, created: false, ...describe(loaded) }, next: configNext(context, loaded) };
   }
+  if (!sources.length) {
+    throw new CliError("no_source", `There is no ${basename(context.file)} here to check, and init does not make one up. Nothing was written. Run setup to start from the API's own code. For a sample to look at, use init --sample.`, EXIT.invalid, {
+      next: { action: "run_command", message: "See what is in this folder and what to do first.", resume: command(context, "setup") },
+    });
+  }
   if (exists && !options.force) throw new CliError("file_exists", `${context.file} already exists. Use --force to replace it.`, EXIT.invalid);
+  if (!options.force) refuseNewConfig(context);
 
   const source = options.config ?? options.openapi;
   if (source && /^[a-z][a-z0-9+.-]*:\/\//i.test(source)) {
@@ -39,23 +45,28 @@ export async function init(context: Context, options: { config?: string; openapi
       data: { issues: result.errors }, next: openapiNext(context, options.openapi, null),
     });
   }
-  const loaded = await accept(core, result, source ?? "The sample config");
-  const warnings = [...loaded.warnings];
-  if (!source) warnings.push("This sample points at https://api.example.com, which is a placeholder. Replace baseUrl and tools before you deploy.");
+  let loaded = await accept(core, result, source ?? "The sample config");
+  const warnings: string[] = [];
   if (options.openapi) {
-    const off = loaded.config.tools.filter((tool) => !tool.enabled).length;
-    if (off) warnings.push(`${off} tool${off === 1 ? " is" : "s are"} off. Review each before enabling it.`);
+    // A document says what the API can do, not what the owner wants an assistant to have. A new version of it keeps their choice.
+    const before = exists ? await loadConfig(core, context.file).then(({ config }) => config.tools, () => []) : [];
+    const chosen = new Set(before.filter((tool) => tool.enabled).map(({ id }) => id));
+    const tools = loaded.config.tools.map((tool) => ({ ...tool, enabled: chosen.has(tool.id) }));
+    loaded = await accept(core, core.validateConfig({ ...loaded.config, tools }), source!);
+    warnings.push(...result.ok ? result.warnings.map(issueText) : []);
+    const kept = tools.filter((tool) => tool.enabled).map(({ name }) => name);
+    if (kept.length) warnings.push(`These tools were on before and stay on: ${kept.join(", ")}. Every other tool is off.`);
   }
+  warnings.push(...loaded.warnings.filter((warning) => !warnings.includes(warning)));
+  if (!source) warnings.push("This sample points at https://api.example.com, which is a placeholder. Replace baseUrl and tools before you deploy.");
   try {
     writeAtomic(context.file, `${JSON.stringify(loaded.config, null, 2)}\n`, 0o644);
   } catch {
     throw new CliError("file_unwritable", `Could not write ${context.file}.`);
   }
-  // In someone's own config the tools that are on were chosen. In an import or the sample, nobody has chosen yet.
-  context.store.rememberDefaults(context.file, options.config ? [] : loaded.config.tools.filter((tool) => tool.enabled).map(({ id }) => id));
   return {
     ok: true, state: "initialized", warnings, data: { file: context.file, created: true, ...describe(loaded) },
-    next: options.openapi ? importedNext(context, loaded) : configNext(context, loaded),
+    next: configNext(context, loaded),
   };
 }
 
@@ -64,21 +75,9 @@ export function openapiNext(context: Context, file: string, address: string | nu
   const known = address !== null && !placeholderAddress(address);
   return {
     action: "ask_person",
-    message: `Import ${file} once the address is right. Reads start on, so the next step is to keep only the ones the person wants.`,
+    message: `Check that ${file} describes this app's own API, not a service it calls. Then import it. Every tool starts off, and the next step is to choose one read.`,
     ask: `${known ? `Is ${address} the public https:// address of this API?` : "What is the public https:// address of this API?"} ${IDENTITY_QUESTION}`,
     resume: command(context, `init --openapi ${shellQuote(file)}${known ? "" : " --base-url <https-address>"}`),
-  };
-}
-
-/** The import turns reads on by itself, so nobody has chosen them yet. */
-function importedNext(context: Context, loaded: Loaded): Next {
-  const live = isLinked(context);
-  const on = loaded.config.tools.filter((tool) => tool.enabled);
-  if (live || on.length < 2) return configNext(context, loaded, live);
-  const { ask } = configNext(context, { ...loaded, config: { ...loaded.config, tools: loaded.config.tools.map((tool) => ({ ...tool, enabled: false })) } }, false);
-  return {
-    action: "ask_person", ask, resume: command(context, "setup --tools <name>"),
-    message: `The import turned on all ${on.length} reads, and nobody has chosen them. Have the person choose one to start with and confirm who can see its data. The command turns the others off.`,
   };
 }
 
@@ -100,11 +99,11 @@ export async function status(context: Context): Promise<Outcome> {
       next: { action: "run_command", message: "The release is live. Save its link in this directory.", resume: command(context, "deploy --resume") },
     };
   }
-  const waiting = attempt?.device && Date.parse(attempt.device.expiresAt) > context.io.now() ? attempt : null;
-  if (waiting) {
-    const outcome = pending(context, waiting, []);
+  if (isWaiting(context, attempt)) {
+    const outcome = pending(context, attempt, []);
     return link ? { ...outcome, ...linkFields(link) } : outcome;
   }
+  if (isOverdue(context, attempt)) return overdue(context, attempt);
   const loaded = await loadConfig(context.io.core, context.file).catch(() => null);
   if (!link) {
     return {
@@ -293,7 +292,8 @@ export async function doctor(context: Context): Promise<Outcome> {
     if (!loaded) return ["warning", "Not checked, because there is no valid config"];
     const { config } = loaded;
     if (nothingOn(config)) return ["warning", live ? "Every tool is off. Deploying this leaves the live server with nothing to offer" : "No tool is on yet, so there is nothing to deploy"];
-    const stage = stageOf(loaded, live);
+    const stage = stageOf(context, loaded, live);
+    if (stage === "tools_not_chosen") return ["warning", `${config.tools.filter((tool) => tool.enabled).length} tools are on. A first release starts with one read the person has chosen`];
     if (stage === "needs_description") {
       return ["warning", `Placeholder description: ${config.tools.filter((tool) => tool.enabled && placeholder(tool)).map(({ name }) => name).join(", ")}`];
     }
@@ -324,7 +324,7 @@ export async function doctor(context: Context): Promise<Outcome> {
   }
   return {
     ok: true, state: "healthy", data: { diagnostics },
-    next: stageOf(loaded!, live) !== "ready_to_deploy" ? configNext(context, loaded!, live)
+    next: stageOf(context, loaded!, live) !== "ready_to_deploy" ? configNext(context, loaded!, live)
       : live ? { action: "run_command", message: "This project is live. See the release and how customers connect.", resume: command(context, "status") }
       : { action: "run_command", message: "Show the person the address, the access and the tools before anything is sent.", resume: command(context, "preview") },
   };

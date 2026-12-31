@@ -13,7 +13,7 @@ export const runNext = (context: Pick<Context, "fileFlag">, text: string, messag
   ({ action: "run_command", message, resume: command(context, text) });
 
 /** The answer decides upstream.auth, and nothing in the code can answer it. */
-export const IDENTITY_QUESTION = "How does it know whose data to return: is the data public, does everyone share one account, does each customer have their own API key, or do they sign in with OAuth?";
+export const IDENTITY_QUESTION = "And whose data does it return: the same public data for everyone, the data of one shared account, or each customer's own? If it is each customer's own, do they have their own API key or sign in with OAuth?";
 
 export const nothingOn = (config: Config) => !config.tools.some((tool) => tool.enabled);
 
@@ -42,17 +42,26 @@ export function placeholderAddress(baseUrl: string): boolean {
   return /(?:^|\.)example\.(?:com|net|org)$|\.(?:example|test|invalid)$/.test(host);
 }
 
-export type Stage = "no_tools_enabled" | "needs_description" | "needs_address" | "ready_to_deploy";
+export type Stage = "no_tools_enabled" | "tools_not_chosen" | "needs_description" | "needs_address" | "ready_to_deploy";
 
 /**
  * How far a config has come. On an existing project every tool may be off, because that is how an
  * owner shuts a server down. On a first install it means nobody has chosen anything yet.
  */
-export function stageOf({ config }: Loaded, live: boolean): Stage {
+export function stageOf(context: Context, { config }: Loaded, live: boolean): Stage {
   if (!live && nothingOn(config)) return "no_tools_enabled";
+  if (!live && !isChosen(context, config)) return "tools_not_chosen";
   if (config.tools.some((tool) => tool.enabled && placeholder(tool))) return "needs_description";
   if (!live && placeholderAddress(config.upstream.baseUrl)) return "needs_address";
   return "ready_to_deploy";
+}
+
+/** One tool is confirmed by the question before a deploy. Several have to be named by the person. */
+function isChosen(context: Context, config: Config): boolean {
+  const on = config.tools.filter((tool) => tool.enabled);
+  if (on.length < 2) return true;
+  const chosen = new Set(context.store.choice(context.file));
+  return on.every(({ id }) => chosen.has(id));
 }
 
 export function chooseTool(context: Context, { config }: Loaded): Next {
@@ -76,8 +85,14 @@ export function configNext(context: Context, loaded: Loaded, live = isLinked(con
   const { config } = loaded;
   const { auth, baseUrl } = config.upstream;
   const on = config.tools.filter((tool) => tool.enabled);
-  switch (stageOf(loaded, live)) {
+  switch (stageOf(context, loaded, live)) {
     case "no_tools_enabled": return chooseTool(context, loaded);
+    case "tools_not_chosen": return {
+      action: "ask_person",
+      message: `${on.length} tools are on, and nobody has chosen them here. A first release starts with one read. Have the person pick it, set "enabled" to false on the others in ${context.file}, then run the command below. Only if the person asks for several, run ${command(context, "setup --tools <name,name>")} with those names instead.`,
+      ask: `${on.some((tool) => tool.effect === "read") ? `Which one read should an assistant have first: ${listTools(on.filter((tool) => tool.effect === "read"))}?` : `Every tool that is on can change data: ${listTools(on)}. Which one do you want an assistant to have?`} ${identity(auth)} Is that right for the people who will connect?`,
+      resume: command(context, "preview"),
+    };
     case "needs_description": {
       const tools = on.filter(placeholder);
       const names = tools.map(({ name }) => name).join(", ");
@@ -101,9 +116,10 @@ export function configNext(context: Context, loaded: Loaded, live = isLinked(con
     ? "Every tool is off. Deploying this leaves the live server with nothing to offer. Compare it with the live release first."
     : "Compare this config with the live release. Nothing is published.");
   const off = config.tools.length - on.length;
+  const changing = on.filter((tool) => tool.effect !== "read").map(({ name }) => name);
   const publish = {
     action: "ask_person",
-    ask: `Publish ${listTools(on)} from ${baseUrl}? ${identity(auth)}${off ? ` ${off} other tool${off === 1 ? " stays" : "s stay"} off.` : ""}`,
+    ask: `Publish ${listTools(on)} from ${baseUrl}? ${identity(auth)}${changing.length ? ` ${changing.join(", ")} can change data.` : ""}${off ? ` ${off} other tool${off === 1 ? " stays" : "s stay"} off.` : ""}`,
   };
   if (auth.mode === "passthrough") return {
     ...publish,
@@ -129,13 +145,21 @@ export function nothingToDeploy(context: Context, loaded: Loaded, data: Record<s
   };
 }
 
-export type Connection = { endpoint: string; clientsPage: string; steps: string[]; verify: string };
+export type Connection = { endpoint: string; clientsPage: string; steps: string[]; question: string; verify: string };
+
+/** Something to type into the client. A named record makes it answerable, and only the owner knows a safe one. */
+function firstQuestion(config: Config | null, read: Tool | undefined): string {
+  if (!config || !read) return "Which tools do you have from this server? Use one that only reads, and show me what came back.";
+  const needed = "graphql" in read ? [] : read.parameters.filter((parameter) => parameter.required).map((parameter) => parameter.name);
+  return `Use the ${config.name} server to do this: ${read.title.replace(/[.?!\s]+$/, "")}${needed.length ? `, with ${needed.map((name) => `${name} <a test ${name} the owner picks>`).join(" and ")}` : ""}. Show me what came back.`;
+}
 
 /** How a customer starts using the server. A deployment is worth nothing until someone has. */
 export function connection(context: Context, projectId: string, endpoint: string, config: Config | null): Connection {
   const page = `${context.api.origin}/projects/${projectId}`;
   const auth = config?.upstream.auth;
   const read = config?.tools.find((tool) => tool.enabled && tool.effect === "read");
+  const question = firstQuestion(config, read);
   return {
     endpoint,
     clientsPage: `${page}/connect`,
@@ -145,12 +169,13 @@ export function connection(context: Context, projectId: string, endpoint: string
         : `At first only members of the Vayro workspace can sign in. Who else can connect is set on ${page}/auth, if the account has that option.`,
       ...(auth?.mode === "userKey" ? ["Each person adds their own API key on a Vayro page when they connect. Never collect keys for them."] : []),
     ],
-    verify: `Connect one client, sign in as a real user and ask for something ${read ? `${read.name} returns` : "only this API knows"}. Check that the answer is what that user should see. The CLI cannot do this, so it always reports client as not_run.`,
+    question,
+    verify: `Connect one client, sign in as a real user and ask: "${question}" Check that ${read ? `it called ${read.name} and ` : ""}the answer is what that user should see. The CLI cannot sign in as a user, so it always reports client as not_run.`,
   };
 }
 
 export const connectNext = ({ clientsPage, verify }: Connection): Next =>
-  ({ action: "connect_client", message: `Connect a customer's client. ${verify}`, url: clientsPage });
+  ({ action: "connect_client", message: `Tell the person which checks passed and which did not run, then help them connect a client. ${verify}`, url: clientsPage });
 
 /** Discovery only. A real read is a call to the customer's API, so it is never the automatic next step. */
 export const testNext = (context: Context): Next =>

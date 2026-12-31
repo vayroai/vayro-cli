@@ -1,17 +1,14 @@
 # Writing vayro.json
 
+Write one tool, for a route whose whole handler you have read. You do not need an OpenAPI file. Leave `enabled` false until the user has chosen the tool. Then run `preview`. It checks every field offline and names the ones to fix, but it cannot tell whether the route exists, so compare `method`, `path` and inputs with the code yourself.
+
 ```json
 {
   "version": 1,
   "name": "Bookings",
   "upstream": {
     "baseUrl": "https://bookings.example.com",
-    "auth": {
-      "mode": "static",
-      "header": "Authorization",
-      "scheme": "Bearer",
-      "secretRef": "BOOKINGS_TEST_TOKEN"
-    }
+    "auth": { "mode": "none" }
   },
   "tools": [
     {
@@ -31,7 +28,7 @@
         }
       ],
       "effect": "read",
-      "enabled": true
+      "enabled": false
     }
   ]
 }
@@ -46,14 +43,14 @@
 | `userKey` | The person whose key it is | Each customer has their own API key and must see only their own data. |
 | `passthrough` | The person who signed in | Each customer must see only their own data, and the API has its own OAuth issuer. |
 
-- For `static`, use a test account with the least access that works. Never use an admin key to serve customers.
+- `static` looks like `{ "mode": "static", "header": "Authorization", "scheme": "Bearer", "secretRef": "BOOKINGS_TEST_TOKEN" }`. Choose it only when the user has said that everyone who connects may see that one account. Use a test account with the least access that works. Never use an admin key to serve customers.
 - `scheme` is the word sent before the credential, such as `Bearer`. Leave it out for a header like `X-Api-Key`. Never put the credential itself in the file.
 - `passthrough` looks like `{ "mode": "passthrough", "issuer": "https://auth.example.com" }`. The owner first creates the project and its upstream sign-in in the Vayro dashboard. Ask them for the project ID and its revision number, then add `--project ID --expected-revision N` to the first deploy. Do not switch to `static` to get past the setup.
 - `userKey` looks like `{ "mode": "userKey", "header": "X-Api-Key" }` and means each person brings their own API key. They type it on a Vayro page when they connect. It may not be enabled on this account: a deploy can answer `user_keys_unavailable`, and then nothing is published. Tell the user and stop. Never replace it with `static`, which would give everyone one account, and never ask anyone for their key.
 
 ## Fields
 
-- **`baseUrl`**: the HTTPS origin, with no credentials or query string.
+- **`baseUrl`**: the public HTTPS address, with any base path such as `/api/v1` and no credentials or query string. `path` is added after it, so do not repeat the base path there.
 - **`id`**: keep it when you rename a tool. **`name`** is what assistants see. Both must be unique.
 - **`path`**: copy it from the route. Next.js `[id]` becomes `{id}`, and each placeholder needs a required `path` parameter.
 - **`in`**: `path`, `query` or `body`. A `body` parameter is one property of a JSON object body. Headers, cookies, file uploads and non-JSON bodies are not supported.

@@ -4,7 +4,7 @@ import { isDefinite } from "./api";
 import { describe, loadConfig, type Loaded } from "./config";
 import { authorised, command, explainConflict, findAccess, requireAccess, type Access, type Context } from "./context";
 import { prepareLinkDirectory, readLink, writeLink, type Link } from "./files";
-import { configNext, connection, nothingOn, nothingToDeploy, testNext } from "./next";
+import { configNext, connection, nothingOn, nothingToDeploy, placeholderAddress, testNext } from "./next";
 import type { Attempt } from "./state";
 import { CliError, EXIT, type Next, type Outcome } from "./types";
 
@@ -34,6 +34,10 @@ export async function deploy(context: Context, options: DeployOptions): Promise<
   if (nothingOn(loaded.config)) warnings.push("Every tool is off, so the live server will have nothing to offer.");
 
   if (!link) {
+    warnings.push(...expiredWarning(context, earlier));
+    if (placeholderAddress(loaded.config.upstream.baseUrl)) {
+      warnings.push(`${loaded.config.upstream.baseUrl} is a placeholder address from a sample, not a real API. The owner should deny this request.`);
+    }
     if (options.expectedRevision !== undefined) {
       throw new CliError("not_deployed", "--expected-revision applies to an existing project, and this directory has none.", EXIT.invalid);
     }
@@ -201,6 +205,7 @@ async function approve(
         deviceCode: device.deviceCode, userCode: device.userCode, url: device.verificationUriComplete,
         expiresAt: device.expiresAt, interval: device.interval,
       };
+      delete attempt.expired;
     } catch (error) {
       if (isDefinite(error)) context.store.deleteAttempt(context.api.origin, context.root);
       if (link && expected !== null && error instanceof CliError && error.exit === EXIT.conflict) {
@@ -226,7 +231,12 @@ async function resume(context: Context, options: DeployOptions): Promise<Outcome
   if (!attempt || (!attempt.device && !attempt.deployment)) {
     throw new CliError("nothing_to_resume", "No approval is pending for this directory.", EXIT.invalid, {
       ...(link ? { projectId: link.projectId, endpoint: link.endpoint } : {}),
-      next: { action: "run_command", message: "See where this project is and what comes next.", resume: command(context, "setup") },
+      next: link ? { action: "run_command", message: "This folder is already linked. See where the project is and what comes next.", resume: command(context, "setup") } : {
+        action: "ask_person",
+        message: `This folder on this computer has no request to resume. If the approval was requested from another folder, run this there. If that folder or session is gone, do not deploy again yet, because that could make a second server. ${ADOPT(context)} If there is no such project, run the command below.`,
+        ask: "Did you approve a server, and is it in your Vayro dashboard? If so, what are the project ID and revision on its Your API page?",
+        url: `${context.api.origin}/dashboard`, resume: command(context, "setup"),
+      },
     });
   }
   const warnings: string[] = [];
@@ -259,9 +269,9 @@ async function wait(context: Context, attempt: Attempt, timeout: number | undefi
       }
     }
     const pause = device.interval * 1000;
-    if (context.io.signal?.aborted || context.io.now() + pause > deadline) return pending(context, attempt, warnings);
+    if (context.io.signal?.aborted || context.io.now() + pause > deadline) return pending(context, attempt, warnings, true);
     await context.io.sleep(pause, context.io.signal);
-    if (context.io.signal?.aborted) return pending(context, attempt, warnings);
+    if (context.io.signal?.aborted) return pending(context, attempt, warnings, true);
   }
 }
 
@@ -278,6 +288,7 @@ async function collect(context: Context, attempt: Attempt): Promise<Deployment> 
       // The owner may have approved without this CLI collecting the result. Keeping the key means
       // asking again for the same config returns that project instead of creating another.
       delete attempt.device;
+      attempt.expired = true;
       context.store.saveAttempt(attempt);
     } else {
       context.store.deleteAttempt(context.api.origin, context.root);
@@ -288,7 +299,13 @@ async function collect(context: Context, attempt: Attempt): Promise<Deployment> 
     if (error.code === "access_denied") throw new CliError(error.code, "The owner declined this deploy. Nothing was published.", EXIT.denied, {
       state: "denied", ...again("The owner said no. Change what they want changed before asking again.", "What should change before I ask for approval again?"),
     }, error.status);
-    if (error.code === "expired_token") throw new CliError(error.code, "The approval link expired or was already used. If the owner approved it, the project is in the dashboard.", EXIT.denied, { state: "expired", ...retry }, error.status);
+    if (error.code === "expired_token") throw new CliError(error.code, "The approval link expired or was already used, so there is no result to collect here.", EXIT.denied, {
+      state: "expired",
+      ...again(attempt.projectId
+        ? "Nothing is known to have been published. Ask whether they approved it. The command below asks for a new link."
+        : `If they approved it, the server is already live. With the config file unchanged, the command below asks the same person for one more approval and links that same project here. ${ADOPT(context)} If they did not approve it, the command below asks for a new link.`,
+      "Did you approve this before the link expired? Shall I request a new approval link?"),
+    }, error.status);
     throw new CliError(error.code, error.message, error.exit, retry, error.status);
   }
   context.redactor.add(response.token);
@@ -336,14 +353,34 @@ export function recordDeployment(context: Context, deployment: Deployment): void
   });
 }
 
-export function pending(context: Context, attempt: Attempt, warnings: string[]): Outcome {
+/** How a folder that lost its link finds the project again. Without it, a deploy makes a second one. */
+const ADOPT = (context: Context) =>
+  `If the config file is lost or has changed, the owner opens the project in the dashboard. Its Your API page shows the project ID and revision and can download vayro.json. Then run ${command(context, "deploy --project <project-id> --expected-revision <revision>")}. The owner approves that once more, and it uses the same server.`;
+
+/** An expired first approval may have published without this folder learning of it. */
+export const expiredWarning = (context: Context, attempt: Attempt | null): string[] => attempt?.expired && !attempt.projectId
+  ? [`An earlier approval link from this folder expired with its result unknown. Ask the owner whether the server is already in the dashboard. ${ADOPT(context)}`] : [];
+
+/** The time shown to the owner has passed, but an approval given before that can still be collected. */
+export const overdue = (context: Context, attempt: Attempt): Outcome => ({
+  ok: true, state: "approval_overdue", projectId: attempt.projectId, revision: attempt.expectedRevision,
+  next: {
+    action: "run_command", message: "The approval link has run out of time. The owner may have approved it before that, so collect the result before anything else. Do not start another deploy first.",
+    resume: command(context, "deploy --resume"),
+  },
+});
+
+/** `still` is for when the owner was asked before and has not decided. */
+export function pending(context: Context, attempt: Attempt, warnings: string[], still = false): Outcome {
   const device = attempt.device!;
   return {
     ok: false, state: "approval_pending", exit: EXIT.approval, projectId: attempt.projectId, revision: attempt.expectedRevision, warnings,
     data: { userCode: device.userCode },
     next: {
       action: "open_url",
-      message: "Give the owner this link and the code in data.userCode, then stop. They check the code, the address and the tools, and approve or deny. Run resume only after they say it is done.",
+      message: still
+        ? "The owner has not approved or denied this yet. Tell them so, give them the same link and code again, and stop. Do not poll and do not start another deploy."
+        : "This is expected, and nothing is published yet. Give the owner this link, the code in data.userCode and the time it expires, then stop. They check the code, the address and the tools, and approve or deny. Do not poll. Run resume in this same folder only after they say they approved it.",
       url: device.url, expiresAt: device.expiresAt, resume: command(context, "deploy --resume"),
     },
   };

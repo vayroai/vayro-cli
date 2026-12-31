@@ -33,6 +33,8 @@ const HEADLINE: Record<string, string> = {
   problems_found: "Problems found.",
   no_config: "No config here yet.",
   no_tools_enabled: "No tool is on yet, so there is nothing to deploy.",
+  tools_not_chosen: "Several tools are on, and nobody has chosen them here.",
+  approval_overdue: "The approval link has run out of time.",
   needs_description: "A tool that is on still needs a description.",
   needs_address: "The API address is a placeholder.",
   ready_to_deploy: "Ready to deploy. Nothing was sent.",

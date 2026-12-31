@@ -1,6 +1,6 @@
 # Vayro management MCP
 
-A local, read-only MCP server for one Vayro project. It lets an assistant without a shell check a config and dry-run a deploy. It cannot publish, roll back, approve or revoke anything. Version 0.1.0.
+A local, read-only MCP server for one Vayro project. It lets an assistant without a shell check a config and dry-run a deploy. It cannot publish, roll back, approve or revoke anything. Version 0.1.1.
 
 | Tool | What it does | Network |
 |---|---|---|

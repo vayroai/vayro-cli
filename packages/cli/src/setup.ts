@@ -3,9 +3,9 @@ import { join } from "node:path";
 import { authHeaderProblem, publicUrlProblem } from "../../core/src/validate";
 import type { Auth, Config, Tool, ToolDiff, Validation } from "../../core/src/types";
 import { accept, describe, loadConfig, parseStructured, placeholder, type Loaded } from "./config";
-import { command, findAccess, linkFields, type Context } from "./context";
-import { deploy, pending } from "./deploy";
-import { draftable, sourceNext, suggestedName } from "./discover";
+import { command, earlierAttempt, findAccess, isOverdue, isWaiting, linkFields, refuseTaken, refuseWideScan, RESTORE, type Context } from "./context";
+import { deploy, expiredWarning, overdue, pending } from "./deploy";
+import { draftable, sourceNext, suggestedName, templateFor } from "./discover";
 import { discoverRoutes, draftConfig, type Discovery } from "./discovery";
 import { editConfig, rawTools } from "./edit";
 import { readLink, readUnlinked, writeNew, type Link } from "./files";
@@ -14,7 +14,6 @@ import { findOpenApi, type OpenApiFile } from "./openapi";
 import { render } from "./render";
 import { parseSelection, terminal } from "./review";
 import { isId, isObject } from "./safe";
-import type { Attempt } from "./state";
 import { CliError, EXIT, type Next, type Outcome, type Output } from "./types";
 
 /**
@@ -28,9 +27,6 @@ export async function setup(context: Context, options: { tools?: string }): Prom
 }
 
 const exists = (path: string) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
-const earlierAttempt = (context: Context) => context.store.attempt(context.api.origin, context.root);
-const isWaiting = (context: Context, attempt: Attempt | null): attempt is Attempt =>
-  !!attempt?.device && Date.parse(attempt.device.expiresAt) > context.io.now();
 const CHANGED = "The config has changed since approval was requested. The approval covers the earlier version. To send this one instead, run deploy again.";
 
 /** Where this directory is, read from local files only. */
@@ -44,24 +40,40 @@ async function where(context: Context): Promise<Outcome> {
     };
   }
   if (isWaiting(context, attempt)) return pending(context, attempt, loaded?.digest === attempt.digest ? [] : [CHANGED]);
+  if (isOverdue(context, attempt)) return overdue(context, attempt);
   const link = readLink(context.root, context.api.origin);
-  if (link) return live(context, link, loaded);
+  if (link) return linked(context, link, loaded);
+  const expired = expiredWarning(context, attempt);
   if (!loaded) {
+    refuseWideScan(context);
     const scan = discoverRoutes(context.io.cwd);
     const openapi = findOpenApi(context.io.cwd);
     return {
       ok: true, state: "no_config", next: sourceNext(context, scan, openapi),
-      warnings: [...(scan.complete ? [] : ["Incomplete scan. Some routes may be missing."]), ...scan.warnings.map(({ message }) => message)],
-      data: { openapi, apps: scan.apps, authHints: scan.authHints, routes: scan.routes.length, draftable: draftable(scan.routes).length },
+      warnings: [...expired, ...(scan.complete ? [] : ["Incomplete scan. Some routes may be missing."]), ...scan.warnings.map(({ message }) => message)],
+      data: { openapi, apps: scan.apps, authHints: scan.authHints, routes: scan.routes.length, draftable: draftable(scan.routes).length, ...templateFor(scan, openapi) },
     };
   }
-  return { ok: true, state: stageOf(loaded, false), warnings: loaded.warnings, data: { file: context.file, ...describe(loaded) }, next: configNext(context, loaded, false) };
+  return { ok: true, state: stageOf(context, loaded, false), warnings: [...expired, ...loaded.warnings], data: { file: context.file, ...describe(loaded) }, next: configNext(context, loaded, false) };
 }
 
 function live(context: Context, link: Link, loaded: Loaded | null): Outcome {
   const connect = connection(context, link.projectId, link.endpoint, loaded?.config ?? null);
   return {
     ok: true, state: "deployed", ...linkFields(link), warnings: loaded?.warnings ?? [], data: { connect }, next: connectNext(connect),
+  };
+}
+
+/** Nothing has been asked for yet, so the person hears what is here before anything changes. */
+function linked(context: Context, link: Link, loaded: Loaded | null): Outcome {
+  const outcome = live(context, link, loaded);
+  return {
+    ...outcome,
+    next: {
+      action: "ask_person", url: outcome.next!.url,
+      message: `Stop and tell the person: this folder is already linked to a live project, ${link.projectId}. Change nothing until they answer. To connect a client, use next.url and data.connect. To change the server, ${loaded ? "" : `get its config first. ${RESTORE} Then `}edit ${context.file} and show them ${command(context, "deploy --dry-run")}. A later deploy can go live without another approval. For a different API, use its own folder.`,
+      ask: `This folder already has a live server at ${link.endpoint}. Do you want to connect a client to it, or change it?`,
+    },
   };
 }
 
@@ -73,6 +85,7 @@ async function chooseTools(context: Context, list: string): Promise<Outcome> {
       next: { action: "edit_config", message: "Change only the tools the person asked about, then compare with the live release.", resume: command(context, "deploy --dry-run") },
     });
   }
+  refuseTaken(context);
   const names = list.split(",").map((name) => name.trim()).filter(Boolean);
   const { tools } = loaded.config;
   const unknown = names.filter((name) => !tools.some((tool) => tool.name === name || tool.id === name));
@@ -84,13 +97,11 @@ async function chooseTools(context: Context, list: string): Promise<Outcome> {
   await keepOrDrop(context, tools, chosen);
   const saved = await turnOn(context, loaded, chosen);
   const changing = chosen.filter((tool) => tool.effect !== "read");
-  const attempt = earlierAttempt(context);
   return {
     ok: true, state: "tools_chosen", data: { file: context.file, ...describe(saved) },
     warnings: [
       ...saved.warnings,
       ...changing.map((tool) => `${tool.name} can change data. Keep it on only if the person asked for this tool by name.`),
-      ...(isWaiting(context, attempt) && attempt.digest !== saved.digest ? [CHANGED] : []),
     ],
     next: configNext(context, saved, false),
   };
@@ -100,9 +111,7 @@ async function chooseTools(context: Context, list: string): Promise<Outcome> {
 async function keepOrDrop(context: Context, tools: Tool[], chosen: Tool[]): Promise<void> {
   const on = tools.filter((tool) => tool.enabled);
   const dropped = on.filter((tool) => !chosen.includes(tool));
-  const defaults = new Set(context.store.defaults(context.file));
-  // Exactly what the import turned on means that nobody has chosen yet.
-  if (!dropped.length || (on.length === defaults.size && on.every(({ id }) => defaults.has(id)))) return;
+  if (!dropped.length) return;
   const names = dropped.map(({ name }) => name).join(", ");
   const keep: Next = {
     action: "ask_person",
@@ -122,8 +131,7 @@ async function turnOn(context: Context, { config }: Loaded, chosen: Tool[]): Pro
   const ids = new Set(chosen.map(({ id }) => id));
   const saved = await editConfig(context, config.tools.filter((tool) => tool.enabled !== ids.has(tool.id))
     .map((tool) => ({ path: ["tools", at.get(tool.id)!, "enabled"], value: ids.has(tool.id) })));
-  // From here on, what is on is someone's choice, even if it matches the import.
-  context.store.rememberDefaults(context.file, []);
+  context.store.rememberChoice(context.file, [...ids]);
   return saved;
 }
 
@@ -163,6 +171,7 @@ async function guide(context: Context): Promise<Outcome> {
   const on = loaded.config.tools.filter((tool) => tool.enabled);
   if (on.length && current) say(`Tools that are on: ${listTools(on, 20)}. ${loaded.config.tools.length - on.length} off.`);
   if (!on.length || (current && !await yes("Keep this choice of tools?"))) loaded = await pick(context, term, loaded);
+  else context.store.rememberChoice(context.file, on.map(({ id }) => id));
   loaded = await describeTools(context, term, loaded);
   while (placeholderAddress(loaded.config.upstream.baseUrl)) {
     say(`${loaded.config.upstream.baseUrl} is a placeholder address.`);
@@ -170,7 +179,7 @@ async function guide(context: Context): Promise<Outcome> {
     loaded = await editConfig(context, [{ path: ["upstream", "baseUrl"], value: baseUrl }]);
   }
   // Only a reviewed query can still need a description here, and that takes a new import.
-  if (stageOf(loaded, false) !== "ready_to_deploy") return where(context);
+  if (stageOf(context, loaded, false) !== "ready_to_deploy") return where(context);
 
   say();
   say("This is what will be published");
@@ -240,6 +249,7 @@ const FRAMEWORK = { nextjs: "Next.js", fastapi: "FastAPI", express: "Express" };
 /** Writes the first config with every tool off, or returns null when there is nothing here to make one from. */
 async function create(context: Context, term: Terminal): Promise<Loaded | null> {
   const { say, line, yes } = term;
+  refuseWideScan(context);
   const scan = discoverRoutes(context.io.cwd);
   const found = sources(context, scan, findOpenApi(context.io.cwd));
   for (const { message } of scan.warnings) say(`Warning: ${message}`);

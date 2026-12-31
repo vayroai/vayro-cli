@@ -104,7 +104,7 @@ it("works offline before a project is linked and writes nothing", async () => {
   writeFileSync(join(project, "package.json"), JSON.stringify({ dependencies: { next: "16.0.0" } }));
   writeFileSync(join(project, "app/api/rooms/route.ts"), "export async function GET() { return Response.json([]); }\n");
   const before = [files(project), files(home)];
-  expect((await request("initialize", { protocolVersion: "2025-11-25" })).result.serverInfo.version).toBe("0.1.0");
+  expect((await request("initialize", { protocolVersion: "2025-11-25" })).result.serverInfo.version).toBe("0.1.1");
   expect(await call("vayro_preview")).toMatchObject({ ok: true, state: "previewed", data: { tools: [{ name: "list_bookings" }] } });
   expect(await call("vayro_discover")).toMatchObject({ ok: true, state: "scanned", data: { routes: [{ method: "GET", path: "/api/rooms" }] } });
   expect(await call("vayro_doctor")).toMatchObject({ ok: true, state: "healthy" });
@@ -177,5 +177,5 @@ it("needs an explicit project and refuses a config outside it", () => {
   expect(start().status).toBe(2);
   expect(start("--project-dir", project, "--file", "../vayro.json").status).toBe(2);
   expect(start("--project-dir", join(project, "missing")).status).toBe(2);
-  expect(start("--version").stdout).toBe("0.1.0\n");
+  expect(start("--version").stdout).toBe("0.1.1\n");
 });

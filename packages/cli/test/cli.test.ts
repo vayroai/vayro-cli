@@ -47,7 +47,7 @@ const edit = (change: (config: any) => void) => {
   writeFileSync(project("vayro.json"), JSON.stringify(config));
 };
 async function deployed() {
-  await vayro(["init"]);
+  await vayro(["init", "--sample"]);
   await vayro(["deploy"]);
   fake.state.approved = true;
   const result = await vayro(["deploy", "--resume"]);
@@ -61,7 +61,7 @@ const privateFiles = (kind: string) => {
 
 describe("local commands", () => {
   it("creates the sample, previews and dry-runs it without a request", async () => {
-    expect(await vayro(["init"])).toMatchObject({ exit: 0, json: { schema: "vayro.cli/1", command: "init", ok: true, state: "initialized" } });
+    expect(await vayro(["init", "--sample"])).toMatchObject({ exit: 0, json: { schema: "vayro.cli/1", command: "init", ok: true, state: "initialized" } });
     const preview = await vayro(["preview"]);
     expect(preview).toMatchObject({ exit: 0, json: { state: "previewed", data: { tools: [{ name: "list_upcoming_bookings" }] } } });
     expect(await vayro(["deploy", "--dry-run"])).toMatchObject({ exit: 0, json: { state: "dry_run", data: { newProject: true, diff: { requiresApproval: true } } } });
@@ -70,7 +70,7 @@ describe("local commands", () => {
   });
 
   it("validates an existing file, refuses to overwrite it and replaces it with --force", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     edit((config) => { config.name = "Mine"; });
     expect((await vayro(["init"])).json).toMatchObject({ state: "valid", data: { name: "Mine" } });
     expect(await vayro(["init", "--sample"])).toMatchObject({ exit: 2, json: { error: { code: "file_exists" } } });
@@ -79,15 +79,15 @@ describe("local commands", () => {
     expect(readJson("vayro.json").name).toBe("Bookings");
   });
 
-  it("imports YAML OpenAPI with writes off", async () => {
+  it("imports YAML OpenAPI with every tool off", async () => {
     const result = await vayro(["init", "--openapi", join(import.meta.dirname, "fixtures/api.yaml")]);
     expect(result.exit).toBe(0);
     const tools = readJson("vayro.json").tools;
-    expect(tools.map((tool: any) => [tool.method, tool.enabled]).sort()).toEqual([["GET", true], ["POST", false]]);
+    expect(tools.map((tool: any) => [tool.method, tool.enabled]).sort()).toEqual([["GET", false], ["POST", false]]);
   });
 
   it("accepts a config file and rejects URLs and conflicting sources", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     expect((await vayro(["init", "--config", "vayro.json", "-f", "copy.json"])).exit).toBe(0);
     expect(readJson("copy.json")).toEqual(readJson("vayro.json"));
     expect(await vayro(["init", "--openapi", "https://example.com/a.json", "-f", "b.json"])).toMatchObject({ exit: 2, json: { error: { code: "usage" } } });
@@ -102,7 +102,7 @@ describe("local commands", () => {
   });
 
   it("previews a config where each person brings their own key without asking for a shared one", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     edit((config) => { config.upstream.auth = { mode: "userKey", header: "X-Api-Key" }; });
     expect((await vayro(["preview"])).json.data).toMatchObject({ auth: "userKey", bindings: [], userKey: { header: "X-Api-Key" } });
     const { out } = await vayro(["preview"], { stdoutTTY: true });
@@ -114,15 +114,17 @@ describe("local commands", () => {
   });
 
   it("warns when an enabled tool still has the placeholder description", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     edit((config) => { config.tools[0].description = "GET /bookings"; });
     expect((await vayro(["preview"])).json.warnings.join()).toContain("list_upcoming_bookings is on, but its description is only the request line or its name");
     edit((config) => { config.tools[0].enabled = false; });
     expect((await vayro(["preview"])).json.warnings.join()).not.toContain("request line");
   });
 
-  it("points a directory without a config at its own routes, not the sample", async () => {
-    expect(await vayro(["preview"])).toMatchObject({ exit: 2, json: { error: { code: "file_not_found" }, next: { resume: "vayro discover" } } });
+  it("points a directory without a config at setup, not the sample", async () => {
+    expect(await vayro(["preview"])).toMatchObject({ exit: 2, json: { error: { code: "file_not_found" }, next: { resume: "vayro setup" } } });
+    expect(await vayro(["init"])).toMatchObject({ exit: 2, json: { error: { code: "no_source" }, next: { resume: "vayro setup" } } });
+    expect(readdirSync(cwd)).toEqual([]);
   });
 
   it("previews a YAML config", async () => {
@@ -131,7 +133,7 @@ describe("local commands", () => {
   });
 
   it("reports config issues with paths", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     edit((config) => { config.tools[0].method = "TRACE"; });
     const result = await vayro(["preview"]);
     expect(result).toMatchObject({ exit: 2, json: { ok: false, error: { code: "invalid_config" } } });
@@ -145,7 +147,7 @@ describe("local commands", () => {
 
 describe("approval", () => {
   it("returns pending at once, reuses the same link, then resumes", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     const first = await vayro(["deploy"]);
     expect(first).toMatchObject({ exit: 3, json: {
       ok: false, state: "approval_pending", projectId: null, error: null,
@@ -171,7 +173,7 @@ describe("approval", () => {
   });
 
   it("waits and opens the browser only for a person at a terminal", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     const opened: string[] = [];
     let sleeps = 0;
     const result = await vayro(["deploy"], {
@@ -185,7 +187,7 @@ describe("approval", () => {
   });
 
   it("leaves a resumable approval when interrupted", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     const controller = new AbortController();
     const result = await vayro(["deploy", "--no-open"], { stdinTTY: true, stdoutTTY: true, signal: controller.signal, sleep: async () => controller.abort() });
     expect(result.exit).toBe(3);
@@ -194,7 +196,7 @@ describe("approval", () => {
   });
 
   it("slows down when asked", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     await vayro(["deploy"]);
     fake.state.approved = true;
     fake.replies["POST device/token"] = [fake.fail(400, "slow_down")];
@@ -204,7 +206,7 @@ describe("approval", () => {
   });
 
   it.each([["access_denied", "denied"], ["expired_token", "expired"]])("maps %s to exit 4", async (code, state) => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     await vayro(["deploy"]);
     fake.replies["POST device/token"] = [fake.fail(400, code)];
     expect(await vayro(["deploy", "--resume"])).toMatchObject({ exit: 4, json: { ok: false, state, error: { code } } });
@@ -218,7 +220,7 @@ describe("approval", () => {
   });
 
   it("retries a lost authorization with the same idempotency key", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     fake.replies["POST device/authorizations"] = [{ drop: true }];
     expect(await vayro(["deploy"])).toMatchObject({ exit: 1, json: { error: { code: "network_error" } } });
     expect((await vayro(["deploy"])).exit).toBe(3);
@@ -227,7 +229,7 @@ describe("approval", () => {
   });
 
   it("collects an approval that finished before the config changed, instead of making a second project", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     await vayro(["deploy"]);
     fake.state.approved = true;
     edit((config) => { config.name = "Renamed"; });
@@ -236,7 +238,7 @@ describe("approval", () => {
   });
 
   it("does not republish when the collected approval is for this exact config", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     await vayro(["deploy"]);
     fake.state.approved = true;
     const later = Date.now() + 3_600_000;
@@ -245,7 +247,7 @@ describe("approval", () => {
   });
 
   it("warns when the replaced approval is still open", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     await vayro(["deploy"]);
     edit((config) => { config.name = "Renamed"; });
     const result = await vayro(["deploy"]);
@@ -298,7 +300,7 @@ describe("existing project", () => {
   });
 
   it("adopts a dashboard project only when its revision is named", async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     expect(await vayro(["deploy", "--project", "proj_1"])).toMatchObject({ exit: 2, json: { error: { code: "revision_unknown" } } });
     expect(fake.calls).toEqual([]);
     expect(await vayro(["deploy", "--project", "proj_1", "--expected-revision", "0"])).toMatchObject({ exit: 3, json: { projectId: "proj_1" } });
@@ -545,7 +547,7 @@ describe("credential boundaries", () => {
   it.each([
     "https://evil.test/activate?code=A", "javascript:alert(1)", "ORIGIN/other?code=A", "file:///Applications", `ORIGIN/activate?code=${DEVICE_CODE}`,
   ])("refuses approval link %s", async (link) => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     fake.replies["POST device/authorizations"] = [{ body: {
       deviceCode: DEVICE_CODE, userCode: "WDJB-MJHT", interval: 5, expiresAt: new Date(Date.now() + 1e6).toISOString(), verificationUriComplete: link.replace("ORIGIN", fake.origin),
     } }];

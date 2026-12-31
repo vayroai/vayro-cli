@@ -1,16 +1,21 @@
 # Vayro CLI
 
-Turn an API you own into a hosted MCP server, from the terminal or from your coding assistant. [Vayro](https://vayro.ai) hosts the server, runs sign-in for AI clients and keeps request logs. You choose which operations become tools, and you approve every release in your browser.
+Turn an API you own into a hosted MCP server, from the terminal or from your coding assistant. [Vayro](https://vayro.ai) hosts the server, runs sign-in for AI clients and keeps request logs. You choose which operations become tools. You approve the first release in your browser, and any later change that widens access.
 
 ```sh
 npx vayro-cli
 ```
 
-It finds your OpenAPI file or your routes, asks for the API's public address and who should see the data, lets you pick the tools, shows a preview and waits for your approval. Tools that change data start off.
+Run it in the folder that holds your API's code. You do not need an OpenAPI file: it reads routes from Next.js App Router, Express and FastAPI, and a coding assistant can write the config for anything else. It asks for the API's public address and who should see the data, lets you pick the tools, shows a preview and waits for your approval. Every tool starts off.
 
 Prefer to let an assistant do it? Paste this into Claude Code, Cursor or Codex:
 
-> Read https://vayro.ai/docs/assistants and set up Vayro for this API with the npm package vayro-cli. Start with one read-only tool. Stop when I need to approve something.
+```text
+Read https://vayro.ai/docs/assistants first, then set up Vayro for this API with the npm package vayro-cli. If you cannot read that page or find my API project, stop and tell me.
+Start with one read-only tool. Use no other npm package for this. Never read secrets, such as .env files, or ask me for keys in chat. If this project is already linked to Vayro, tell me before you change it.
+Before you deploy, confirm with me the API's public HTTPS address, the tool and who can see its data. Then give me the approval link and stop.
+After I approve, resume the same deployment, help me connect a client and try one read.
+```
 
 Or install the skill into your project, so the assistant knows the steps without being told:
 
@@ -34,7 +39,7 @@ The hosted service itself, the dashboard and the MCP runtime, is not in this rep
 ## What the CLI does and does not do
 
 - It reads your source and your OpenAPI file on your machine. Discovery and preview are offline.
-- It never deploys by itself. The first deploy, and any later change that widens access, prints a link, and a workspace owner approves it in a browser.
+- It deploys only when you run `deploy` or say yes in `setup`. The first deploy, and any later change that widens access, prints a link, and a workspace owner approves it in a browser. Turning on a tool, changing one that is on, and a new API address or auth setting all count. Other changes, such as turning a tool off, go live without another approval.
 - It stores access grants in `~/.config/vayro`, readable only by you. `vayro logout` revokes and removes them.
 - `vayro agent add` lists every file before it writes, writes only inside the project, and `vayro agent remove` takes out only what it added.
 

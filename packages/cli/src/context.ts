@@ -1,7 +1,9 @@
+import { realpathSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { readLink, type Link } from "./files";
 import { isManagementToken, type Redactor } from "./safe";
 import type { Api } from "./api";
-import type { Store } from "./state";
+import type { Attempt, Store } from "./state";
 import { CliError, EXIT, type Io, type Next } from "./types";
 
 export type Context = {
@@ -44,6 +46,57 @@ export function isLinked(context: Context): boolean {
   } catch {
     return true;
   }
+}
+
+/** Approval was asked for, and the outcome is not known here yet. */
+export const earlierAttempt = (context: Context) => context.store.attempt(context.api.origin, context.root);
+export const isWaiting = (context: Context, attempt: Attempt | null): attempt is Attempt =>
+  !!attempt?.device && Date.parse(attempt.device.expiresAt) > context.io.now();
+/** The link's time is up. The owner may still have approved it, which gives longer to collect the result. */
+export const isOverdue = (context: Context, attempt: Attempt | null): attempt is Attempt => !!attempt?.device && !isWaiting(context, attempt);
+
+/** For a live project whose config is not in this folder. */
+export const RESTORE = "If the project's vayro.json is missing here, restore it from version control or download it from the project's Your API page.";
+
+/**
+ * Stops a command that would start or change a first config in a folder that already has a live project or an
+ * approval in progress. Only a person can say which of the two they meant.
+ */
+export function refuseTaken(context: Context): void {
+  const attempt = earlierAttempt(context);
+  const link = readLink(context.root, context.api.origin);
+  const next: Next = {
+    action: "ask_person", resume: command(context, "setup"),
+    message: `Tell the person what is already here and wait for their answer. The command below shows it and changes nothing.${link ? ` ${RESTORE}` : ""}`,
+    ask: link || attempt?.deployment ? "This folder already has a live Vayro server. Do you want to change that one, or set up a different API from its own folder?"
+      : "This folder already has an approval request. Do you want to finish that one first?",
+  };
+  if (link || attempt?.deployment) {
+    throw new CliError("already_deployed", `This folder is linked to the live project ${(link ?? attempt!.deployment!).projectId}. Nothing was changed.`, EXIT.invalid,
+      { ...(link ? linkFields(link) : {}), next });
+  }
+  if (attempt?.device) {
+    throw new CliError("approval_unfinished", `An approval request from this folder is unfinished (code ${attempt.device.userCode}). Nothing was changed. To drop it, run ${command(context, "logout")} and tell the owner not to approve it.`,
+      EXIT.approval, { state: "approval_unfinished", next });
+  }
+}
+
+/**
+ * A new vayro.json here would be deployed over the live project, and one with every tool off needs no approval.
+ * Another --file is an ordinary way to import something to copy from.
+ */
+export function refuseNewConfig(context: Context): void {
+  if (!context.fileFlag) refuseTaken(context);
+}
+
+/** Scanning from here would read far beyond one project. */
+export function refuseWideScan(context: Context): void {
+  const { cwd, home } = context.io;
+  const same = (dir: string) => { try { return realpathSync(cwd) === realpathSync(dir); } catch { return false; } };
+  const what = dirname(resolve(cwd)) === resolve(cwd) ? "the top of the file system" : same(home) ? "your home folder" : null;
+  if (what) throw new CliError("not_a_project", `This is ${what}, not a project, so nothing was scanned.`, EXIT.invalid, {
+    next: { action: "ask_person", message: "Change to the folder that holds the API's code, then run the same command. Do not search the home folder for it.", ask: "Which folder holds the code of your API?", resume: context.retry },
+  });
 }
 
 export function requireLink(context: Context): Link {

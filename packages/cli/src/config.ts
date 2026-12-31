@@ -44,8 +44,8 @@ export async function loadConfig(core: Core, path: string): Promise<Loaded> {
     text = readInput(path);
   } catch (error) {
     if (error instanceof CliError && error.code === "file_not_found") {
-      throw new CliError(error.code, `${error.message}. Find your routes with vayro discover, import an OpenAPI file with vayro init --openapi <file>, or write a sample with vayro init.`, error.exit, {
-        next: { action: "run_command", message: "There is no config here yet. Look for the API's routes. This reads files and writes nothing.", resume: "vayro discover" },
+      throw new CliError(error.code, `${error.message}. Run vayro setup to see what is here and what to do first.`, error.exit, {
+        next: { action: "run_command", message: "There is no config here yet. See what was found and what to do first. This reads files and writes nothing.", resume: "vayro setup" },
       });
     }
     throw error;

@@ -69,7 +69,7 @@ export async function workspace() {
   };
   const draft = (auth = "none") => vayro(["discover", "--draft", "--name", "Rooms", "--base-url", "https://api.rooms.co", "--auth", auth]);
   const deployed = async () => {
-    await vayro(["init"]);
+    await vayro(["init", "--sample"]);
     await vayro(["deploy"]);
     fake.state.approved = true;
     await vayro(["deploy", "--resume"]);

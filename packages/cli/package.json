@@ -1,9 +1,14 @@
 {
   "name": "vayro-cli",
-  "version": "0.1.0",
-  "description": "Preview, approve and deploy Vayro MCP servers from the terminal.",
+  "version": "0.1.1",
+  "description": "Turn an API you own into a hosted MCP server. OpenAPI to MCP, or from your routes: choose the tools, preview, approve in a browser and deploy.",
   "keywords": [
     "mcp",
+    "mcp-server",
+    "hosted-mcp",
+    "remote-mcp",
+    "openapi-to-mcp",
+    "api-to-mcp",
     "model-context-protocol",
     "openapi",
     "cli",
@@ -41,7 +46,7 @@
     "prepack": "node build.mjs --release"
   },
   "dependencies": {
-    "vayro-management-mcp": "0.1.0"
+    "vayro-management-mcp": "0.1.1"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",
